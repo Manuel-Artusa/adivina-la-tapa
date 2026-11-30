@@ -307,7 +307,7 @@ const JUEGOS = {
       await A.imagenes("#v-antes");
       const bien = await pg.evaluate(() => Math.sign(ANT.der.d[2] - ANT.izq.d[2]) < 0 ? "#ant-antes" : "#ant-despues");
       const mal = bien === "#ant-antes" ? "#ant-despues" : "#ant-antes", ok = k < 2;
-      await A.cam("#antes-duelo", 1.08, .5); await espera(k ? 700 : 300); if (!k) await A.cuenta();
+      await A.cam("#antes-duelo", 1.08, .5); await espera(300); await A.cuenta();
       for (const x of await pg.evaluate(() => [ANT.izq.d[0], ANT.der.d[0]])) A.banda(x);
       await A.tocar(pg.locator(ok ? bien : mal)); A.sticker(ok ? "✔ +10" : "✘ PERDÍ", ok);
       await A.cam("#antes-der .anio", 1.3, .5, true); await espera(1500);
@@ -325,8 +325,8 @@ const JUEGOS = {
     await A.tocar(pg.locator("#bingo-empezar")); await espera(500); await A.imagenes("#bingo-cab");
     A.txt("¿De qué banda es esta tapa?"); await A.cam("#bingo-cab img", 1.7, .42, true); await A.grabando(); await espera(1000);
     for (let k = 0; k < 5; k++) {
-      if (k) { await A.imagenes("#bingo-cab"); await A.cam("#bingo-cab img", 1.7, .42, true); await espera(700) }
-      const r = await pg.evaluate(() => { const c = BIN.mazo[BIN.i]; return { i: BIN.bandas.indexOf(c.b), b: c.b } }); A.banda(r.b); if (!k) await A.cuenta();
+      if (k) { await A.imagenes("#bingo-cab"); A.txt(["¿Y esta?", "¿Y esta otra?", "Va otra…", "¿La última?"][k - 1]); await A.cam("#bingo-cab img", 1.7, .42, true); await espera(700) }
+      const r = await pg.evaluate(() => { const c = BIN.mazo[BIN.i]; return { i: BIN.bandas.indexOf(c.b), b: c.b } }); A.banda(r.b); await A.cuenta();
       await A.cam("#bingo-grilla", 1.12, .55, true);
       const celdas = pg.locator("#bingo-grilla .bin-c");
       if (k === 2) { // un error
@@ -343,7 +343,7 @@ const JUEGOS = {
     A.txt("Completá la letra de Los Piojos"); await A.cam("#pio-frase", 1.15, .45); await A.grabando(); await espera(2000);
     for (let k = 0; k < 2; k++) {
       if (k) { await A.tocar(pg.locator("#pio-sig")); await pg.locator("#pio-ops button:not([disabled])").first().waitFor({ timeout: 8000 }); A.txt("¿Y esta?"); await A.cam("#pio-frase", 1.15, .45); await espera(1800) }
-      const w = await pg.evaluate(() => PIO.j.palabra), ops = pg.locator("#pio-ops button"); A.banda("Los Piojos"); if (!k) await A.cuenta();
+      const w = await pg.evaluate(() => PIO.j.palabra), ops = pg.locator("#pio-ops button"); A.banda("Los Piojos"); await A.cuenta();
       await A.cam("#pio-ops", 1.15, .6); await espera(500);
       if (k === 0) {
         const n = await ops.count(); for (let i = 0; i < n; i++) if ((await ops.nth(i).innerText()).trim() !== w) { await A.tocar(ops.nth(i)); break }
@@ -361,7 +361,7 @@ const JUEGOS = {
     const sec = []; let s = 0, n = 0;
     for (const g of [1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]) { if (g && s < si.length) sec.push([si[s++], 1]); else if (!g && n < Math.min(2, no.length)) sec.push([no[n++], 0]) }
     while (s < si.length) sec.push([si[s++], 1]);
-    await A.cam("#aho-teclado", 1.12, .66); await espera(400);
+    await A.cuenta(); await A.cam("#aho-teclado", 1.12, .66); await espera(400);
     for (const [k, [l, ok]] of sec.entries()) {
       await A.tocar(pg.locator(`#aho-k${l}`), { rapido: true }); if (!ok) A.sticker("✘", false);
       if (k % 3 === 2 || !ok) { await A.cam("#aho-palabra", 1.2, .45, true); await espera(650); await A.cam("#aho-teclado", 1.12, .66, true); await espera(300) }
@@ -377,7 +377,7 @@ const JUEGOS = {
     for (let k = 0; k < 2; k++) {
       if (k) { await A.tocar(pg.locator("#abre-sig")); await pg.locator("#abre-opts button:not([disabled])").first().waitFor({ timeout: 15000 }); await A.imagenes("#v-abre"); A.txt("¿Y este?"); await A.cam("#abre-tapa", 1.5, .45); await espera(1400) }
       await A.cam("#abre-opts", 1.12, .55); await espera(600);
-      if (!k) await A.cuenta(); A.banda(await pg.evaluate(() => ABR.j.d && ABR.j.d[0]).catch(() => null));
+      await A.cuenta(); A.banda(await pg.evaluate(() => ABR.j.d && ABR.j.d[0]).catch(() => null));
       const i = await pg.evaluate(() => ABR.j.ops.indexOf(ABR.j.target));
       await A.tocar(pg.locator(`#abre-op${i}`)); A.sticker(k ? "✔ +20" : "✔ ¡ESE!", true); await espera(1600);
     }
@@ -389,11 +389,12 @@ const JUEGOS = {
     A.txt("¿Qué temas son del mismo disco?"); await A.cam("#con-grilla", 1.05, .6); await A.grabando(); await espera(1600);
     const grupo = gi => pg.evaluate(gi => CON.p.fichas.map((f, i) => f.gi === gi && !CON.p.hechos.includes(f.gi) ? i : -1).filter(i => i >= 0), gi);
     const g0 = await grupo(0), intruso = (await grupo(1))[0];
+    await A.cuenta();
     for (const i of [...g0.slice(0, 3), intruso]) await A.tocar(pg.locator(`#ficha${i}`), { rapido: true });
     await A.cam("#con-enviar", 1.2, .6); await A.tocar(pg.locator("#con-enviar")); A.sticker("✘ UNO NO VA", false); await espera(1100);
     await A.cam("#con-grilla", 1.05, .6); await A.tocar(pg.locator(`#ficha${intruso}`), { rapido: true }); await A.tocar(pg.locator(`#ficha${g0[3]}`), { rapido: true });
     await A.tocar(pg.locator("#con-enviar")); A.sticker("✔ ¡GRUPO!", true); await A.cam("#con-hechos", 1.15, .4); await espera(1600);
-    await A.cam("#con-grilla", 1.1, .6); A.txt("Va otro…");
+    await A.cam("#con-grilla", 1.1, .6); A.txt("Va otro…"); await A.cuenta();
     for (const i of await grupo(1)) await A.tocar(pg.locator(`#ficha${i}`), { rapido: true });
     await A.tocar(pg.locator("#con-enviar")); A.sticker("✔ ¡OTRO!", true); await A.cam("#con-hechos", 1.1, .42); await espera(1800);
   },
@@ -406,7 +407,7 @@ const JUEGOS = {
     for (const [n, k] of [4, 0, 8].entries()) {
       await A.cam("#grilla-tabla", 1.18, .5, true);
       await A.tocar(pg.locator(`#grilla-tabla button[data-k="${k}"]`), { rapido: true }); await A.cam("#grilla-panel", 1.15, .55, true);
-      const cond = await pg.evaluate(k => `${GRI.filas[Math.floor(k / 3)].t} + ${GRI.cols[k % 3].t}`, k); A.txt(cond);
+      const cond = await pg.evaluate(k => `${GRI.filas[Math.floor(k / 3)].t} + ${GRI.cols[k % 3].t}`, k); A.txt(cond); await A.cuenta();
       const banda = await pg.evaluate(([k, u]) => (GRI.resp[k].find(b => !u.includes(b)) || GRI.resp[k][0]), [k, [...usadas]]); usadas.add(banda); A.banda(banda);
       if (n === 1) { // una que no cumple
         const mala = await pg.evaluate(k => griBandas().map(b => b.a).find(b => !GRI.resp[k].includes(b)), k);
