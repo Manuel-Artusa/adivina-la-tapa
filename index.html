@@ -5911,7 +5911,7 @@ async function redesVideo(dia,turnoVideo,grabar=[]){
     if(!escenas&&!graba) continue;
     const [em,nom,preg,tag]=VID_INFO[j];
     const frames=escenas?await vidCuadros([vidPortada(j),...escenas,vidCierre(j)]):null; // el nombre del juego, la jugada simulada y el cierre
-    return {juego:j,grabar:graba,frames,caption:`${em} ${nom}: ${preg} ¿Lo sacaste antes del final? Contalo en los comentarios 👇\n\nJugalo gratis, con desafío nuevo todos los días, en juegosrock.com.ar (link en la bio)\n\n${CONT_TAGS} #${tag}`};
+    return {juego:j,grabar:graba,frames,caption:`${em} ${nom} | Trivia de rock nacional\n${preg} ¿Lo sacaste antes del final? Comentá tu respuesta 👇\n\nJuego de rock argentino gratis, con desafío nuevo todos los días: juegosrock.com.ar (link en la bio). Seguinos para no perderte el de mañana 🤘\n\n#rocknacional #rockargentino #trivia #${tag} #juegosrock`};
   }
   return null;
 }
