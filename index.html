@@ -203,6 +203,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--rojo);outline-o
 footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .seguinos{margin-top:22px;background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .seguinos>b{font-family:var(--display);font-weight:400;font-size:1.5rem;line-height:1}
+.gri-novedad{background:var(--crema);border:3px solid var(--rojo);box-shadow:4px 4px 0 var(--tinta);padding:12px 14px;margin:0 0 12px;display:flex;flex-direction:column;gap:4px}
+.gri-novedad>b{font-family:var(--display);font-weight:400;font-size:1.1rem;color:var(--rojo)}
 .redes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .redes a{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;background:var(--tinta);color:var(--crema);border:3px solid var(--tinta);box-shadow:3px 3px 0 var(--rojo);font-weight:700;text-decoration:none}
 .redes a:hover{background:var(--rojo)}
@@ -1029,7 +1031,8 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
     <button class="link volver" type="button">← Inicio</button>
     <h2>Grilla rockera</h2>
     <div class="chips modo-dia" data-juego="grilla" role="group" aria-label="Modo"><button type="button" data-m="diario" aria-pressed="true">Del día</button><button type="button" data-m="libre" aria-pressed="false">Libre</button></div>
-    <p class="bajada">Completá los 9 casilleros con una banda o solista que cumpla la condición de la fila y la de la columna. Elegí 90, 60 o 45 segundos: cuanto menos tiempo, más multiplicador. No podés repetir bandas.</p>
+    <p class="bajada" id="grilla-bajada">Completá los 9 casilleros con una banda o solista que cumpla la condición de la fila y la de la columna. Elegí 90, 60 o 45 segundos: cuanto menos tiempo, más multiplicador. No podés repetir bandas.</p>
+    <div class="gri-novedad" id="grilla-novedad" hidden><b>🎸 Cambio en la grilla</b><span>Como nadie la terminaba en menos de 90 segundos, ahora hay un solo tiempo: <b>90 segundos</b>. Cada casillero vale 10 puntos y si la completás te llevás <b>100 puntos</b>.</span></div>
     <p class="aviso" id="grilla-estado" hidden></p>
     <div class="gri-tabla" id="grilla-tabla"></div>
     <p class="gri-reloj" id="grilla-reloj" hidden></p>
@@ -3515,8 +3518,10 @@ chipsModo("banda",banIniciar);
 
 // ===== Grilla rockera: 3×3, cada casillero cruza dos condiciones y tenés que poner una banda que cumpla las dos =====
 const GRI={modo:"diario",dia:null,filas:null,cols:null,celdas:[],seg:60,t0:null,usado:null,fin:false,sel:null,usadas:[],racha:0,sugAct:-1};
-const GRI_TIEMPOS=[[90,2],[60,2.5],[45,3]]; let GRI_TIMER=null;
-const griMult=()=>(GRI_TIEMPOS.find(t=>t[0]===GRI.seg)||GRI_TIEMPOS[1])[1];
+// desde el 1/12 hay un solo tiempo: 90 segundos y 100 puntos si la completás (los más cortos no los hacía nadie)
+const GRI_UNICO_DESDE="2026-12-01", griUnico=()=>((GRI.modo==="diario"&&GRI.dia)||hoyAR())>=GRI_UNICO_DESDE;
+const griTiempos=()=>griUnico()?[[90,2.5]]:[[90,2],[60,2.5],[45,3]]; let GRI_TIMER=null;
+const griMult=()=>{ const T=griTiempos(); return (T.find(t=>t[0]===GRI.seg)||T[T.length>1?1:0])[1] };
 const griBase=()=>{ const n=GRI.celdas.filter(Boolean).length; return n*4+(n===9?4:0) };
 const multTxt=m=>"×"+String(m).replace(".",",");
 // Bandas con datos completos (de discos.json) + sus discos del juego
@@ -3643,14 +3648,19 @@ function griNueva(rng,modo){
   if(!g){ $("grilla-estado").textContent="Este juego todavía se está preparando. Volvé en un rato."; $("grilla-estado").hidden=false; return }
   $("grilla-estado").hidden=true;
   Object.assign(GRI,{modo,dia:diaSel(),filas:g.filas,cols:g.cols,resp:g.resp,celdas:Array(9).fill(null),seg:+(ls.get("tapa-grilla-seg")||GRI.seg||60),t0:null,usado:null,fin:false,sel:null});
-  if(modo==="diario"){ const s=ls.get(griClave())||leerDia("tapa-grilla-prog"); if(s){ GRI.celdas=s.celdas||GRI.celdas; GRI.t0=s.t0||null; GRI.seg=s.seg||60; GRI.usado=s.usado??null; GRI.fin=!!s.fin } }
+  if(griUnico()) GRI.seg=90;
+  if(modo==="diario"){ const s=ls.get(griClave())||leerDia("tapa-grilla-prog"); if(s){ GRI.celdas=s.celdas||GRI.celdas; GRI.t0=s.t0||null; GRI.seg=s.seg||(griUnico()?90:60); GRI.usado=s.usado??null; GRI.fin=!!s.fin } }
   $("grilla-fin").hidden=true; $("grilla-panel").hidden=true; $("grilla-msg").textContent=""; griPintar(); griReloj();
   if(GRI.fin) griTerminar(true);
 }
 function griTapa(a){ const d=DISCOS.find(d=>d[0]===a&&d[1]&&CACHE.disc[d[0]+"|"+d[1]]); return d?chico200(CACHE.disc[d[0]+"|"+d[1]].url):"" }
 function griPintar(){
+  if(griUnico()){ $("grilla-bajada").textContent="Completá los 9 casilleros con una banda o solista que cumpla la condición de la fila y la de la columna. Tenés 90 segundos: cada casillero vale 10 puntos y si la completás son 100. No podés repetir bandas." }
+  $("grilla-novedad").hidden=!(griUnico()&&hoyAR()<"2026-12-08");
   const t=$("grilla-tabla"), tapada=!GRI.t0&&!GRI.fin; t.classList.toggle("tapada",tapada); $("grilla-arranque").hidden=!tapada;
-  if(tapada){ $("grilla-tiempos").innerHTML=GRI_TIEMPOS.map(([s,m])=>`<button type="button" data-s="${s}" aria-pressed="${GRI.seg===s}">${s} s<small>${multTxt(m)}</small></button>`).join("");
+  if(tapada){ const uni=griUnico(); $("grilla-tiempos").hidden=uni; $("grilla-arranque").querySelector("b").textContent=uni?"Tenés 90 segundos":"Elegí tu tiempo";
+    $("grilla-arranque").querySelector("small").textContent=uni?"Las condiciones se muestran cuando arrancás. 10 puntos por casillero: si la completás, son 100.":"Las condiciones se muestran cuando arrancás. Menos tiempo, más multiplicador.";
+    $("grilla-tiempos").innerHTML=griTiempos().map(([s,m])=>`<button type="button" data-s="${s}" aria-pressed="${GRI.seg===s}">${s} s<small>${multTxt(m)}</small></button>`).join("");
     $("grilla-tiempos").querySelectorAll("button").forEach(b=>b.onclick=()=>{ GRI.seg=+b.dataset.s; try{ ls.set("tapa-grilla-seg",GRI.seg) }catch(e){} griPintar() }) } let h=`<div class="gri-esq">${GRI.modo==="diario"?`#${nDia()}`:"Libre"}</div>`;
   GRI.cols.forEach(c=>h+=`<div class="gri-cab">${esc(c.t)}</div>`);
   GRI.filas.forEach((f,i)=>{
