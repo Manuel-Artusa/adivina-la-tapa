@@ -83,7 +83,7 @@ function jsonld(id) {
   if (id === "inicio") {
     datos.push({ "@context": "https://schema.org", "@type": "WebSite", name: "Juegos Rock", url: sitio + "/", inLanguage: "es-AR", description: P.descripcion });
     datos.push({ "@context": "https://schema.org", "@type": "Organization", name: "Juegos Rock", url: sitio + "/", logo: sitio + "/favicon-192.png",
-      sameAs: ["https://www.instagram.com/juegosrock", "https://www.tiktok.com/@juegosrock"] });
+      sameAs: ["https://www.instagram.com/juegosrock", "https://www.tiktok.com/@juegosrock", "https://www.threads.com/@juegosrock"] });
     datos.push({ "@context": "https://schema.org", "@type": "FAQPage",
       mainEntity: P.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
     datos.push({ "@context": "https://schema.org", "@type": "ItemList", name: "Juegos de Juegos Rock",
