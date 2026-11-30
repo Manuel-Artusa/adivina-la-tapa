@@ -72,7 +72,8 @@ async function armar() {
   for (const p of r.pubs) {
     // video grabado en la página de verdad (redes/grabar.mjs); si falla, queda la animación dibujada
     if (p.tipo === "reel" && p.grabar) {
-      try { p.videoArchivo = await grabarReel({ juego: p.juego, semilla: DIA, salida: SALIDA, ffmpeg: await rutaFfmpeg(), log }); if (p.videoArchivo) delete p.frames }
+      try { const g = await grabarReel({ juego: p.juego, semilla: DIA, salida: SALIDA, ffmpeg: await rutaFfmpeg(), log });
+        if (g && g.mp4) { p.videoArchivo = g.mp4; p.portadaMs = g.portadaMs; delete p.frames; p.caption = captionConBandas(p.caption, g.bandas) } }
       catch (e) { log(`⚠️ No pude grabar el video de ${p.juego} en la página (${e.message.split("\n")[0]}); uso la animación dibujada`) }
     }
     // video armado en la página: los cuadros se unen con ffmpeg (1080x1920, H.264, con pista de audio muda)
@@ -184,13 +185,26 @@ async function igYaEsta(token, uid, caption) {
   const x = r && (r.data || []).find(m => huella(m.caption) === huella(caption) && Date.now() - Date.parse(m.timestamp) < 20 * 3600e3);
   return x ? x.id : null;
 }
+// Para que lo encuentren en la búsqueda de Instagram: las bandas que aparecen en el video van escritas en el texto
+// y como hashtag (Instagram deja hasta 5 hashtags: rock nacional, rock argentino, hasta 2 bandas y juegosrock)
+const sinTildes = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const ETIQUETAS = { "Patricio Rey y sus Redonditos de Ricota": "#losredondos", "Los Fabulosos Cadillacs": "#losfabulososcadillacs" };
+const etiqueta = b => ETIQUETAS[b] || "#" + sinTildes(b).toLowerCase().replace(/[^a-z0-9]/g, "");
+function captionConBandas(c, bandas = []) {
+  const bs = [...new Set(bandas.filter(Boolean))].slice(0, 4); if (!bs.length) return c;
+  const lineas = c.split("\n"), i = lineas.findIndex(l => /^#/.test(l.trim()));
+  const tags = ["#rocknacional", "#rockargentino", ...bs.slice(0, 2).map(etiqueta), "#juegosrock"];
+  const enVideo = `🎸 En el video: ${bs.join(", ")}`;
+  if (i < 0) return `${c}\n\n${enVideo}\n\n${tags.join(" ")}`;
+  lineas.splice(i, 1, enVideo, "", [...new Set(tags)].join(" ")); return lineas.join("\n");
+}
 async function publicar(token, uid, p, urls) {
   let id;
   if (p.tipo !== "historia") { const ya = await igYaEsta(token, uid, p.caption); if (ya) { log(`   ℹ️ ${p.id}: ya estaba publicado en Instagram`); return ya } }
   if (p.tipo === "historia") {
     id = (await ig(token, `${uid}/media`, { media_type: "STORIES", image_url: urls[0] })).id;
   } else if (p.tipo === "reel") {
-    id = (await ig(token, `${uid}/media`, { media_type: "REELS", video_url: urls[0], caption: p.caption, share_to_feed: "true" })).id;
+    id = (await ig(token, `${uid}/media`, { media_type: "REELS", video_url: urls[0], caption: p.caption, share_to_feed: "true", ...(p.portadaMs ? { thumb_offset: String(p.portadaMs) } : {}) })).id;
   } else if (urls.length === 1) {
     id = (await ig(token, `${uid}/media`, { image_url: urls[0], caption: p.caption })).id;
   } else {

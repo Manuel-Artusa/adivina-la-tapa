@@ -2,7 +2,7 @@
 // juega una partida en modo Libre (no muestra las respuestas del día), con cámara que hace zoom a la acción,
 // un dedo que toca, textos grandes arriba y un cierre con la dirección. Los puntajes no se suben (Supabase bloqueado).
 //   import { grabarReel, GRABABLES } from "./grabar.mjs"
-//   await grabarReel({ juego: "tapa", semilla: "2026-11-12", salida: "redes/salida", ffmpeg: "/ruta/ffmpeg" })
+//   const { mp4, bandas, portadaMs } = await grabarReel({ juego: "tapa", semilla: "2026-11-12", salida: "redes/salida", ffmpeg: "/ruta/ffmpeg" })
 // Para probar sin internet: TAPAS_FALSAS=1 reemplaza las tapas de iTunes por cuadros de colores.
 import { chromium } from "playwright";
 import http from "node:http";
@@ -62,6 +62,20 @@ const ESCENOGRAFIA = () => {
   #rec-dedo.toca::after{animation:recOnda .6s}
   @keyframes recToca{50%{scale:.7;background:#d7262b}}
   @keyframes recOnda{0%{opacity:1;scale:1}100%{opacity:0;scale:2.6}}
+  #rec-gancho{position:fixed;inset:0;z-index:99996;pointer-events:none;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.55);opacity:0;transition:opacity .25s}
+  #rec-gancho.ver{opacity:1}
+  #rec-gancho>div{width:100%;display:flex;flex-direction:column;align-items:center}
+  #rec-gancho b{display:block;max-width:84%;box-sizing:border-box;background:#f2c230;color:#141210;font:400 50px/1.02 var(--display,sans-serif);text-transform:uppercase;text-align:center;
+    padding:22px 24px 16px;border:6px solid #141210;box-shadow:10px 10px 0 #d7262b;rotate:-3deg}
+  #rec-gancho.ver b{animation:recGolpe .6s cubic-bezier(.2,1.7,.4,1) both}
+  #rec-gancho i{display:block;font:700 15px/1 var(--mono,monospace);letter-spacing:3px;font-style:normal;color:#fff;background:#d7262b;padding:7px 10px;margin:0 auto 14px;width:max-content;rotate:2deg}
+  @keyframes recGolpe{0%{scale:2.6;opacity:0}55%{scale:.94;opacity:1}75%{scale:1.04}100%{scale:1}}
+  #rec-cuenta{position:fixed;right:22px;top:168px;z-index:99997;pointer-events:none;width:118px;height:118px;border-radius:50%;background:#d7262b;border:6px solid #141210;box-shadow:6px 6px 0 #141210;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;opacity:0;transition:opacity .2s}
+  #rec-cuenta.ver{opacity:1}
+  #rec-cuenta b{font:400 64px/1 var(--display,sans-serif);color:#fff;animation:recLatido .7s ease-out both}
+  #rec-cuenta small{font:700 11px/1 var(--mono,monospace);color:#fff;letter-spacing:1px;margin-top:-4px}
+  @keyframes recLatido{0%{scale:1.8;opacity:0}30%{scale:1;opacity:1}100%{scale:.92}}
   #rec-fin{position:fixed;inset:0;z-index:100000;background:#f2c230;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:30px;
     opacity:0;pointer-events:none;transition:opacity .35s}
   #rec-fin.ver{opacity:1}
@@ -71,7 +85,7 @@ const ESCENOGRAFIA = () => {
   #rec-fin .url{background:#d7262b;color:#fff;font:400 28px var(--display,sans-serif);padding:12px 20px 9px;box-shadow:7px 7px 0 #141210;rotate:-2deg}
   #rec-fin.ver h1{animation:recEntra .5s cubic-bezier(.2,1.6,.4,1) both} #rec-fin.ver .url{animation:recEntra .5s .35s cubic-bezier(.2,1.6,.4,1) both}`;
   document.head.appendChild(st);
-  for (const id of ["rec-banda", "rec-marca", "rec-txt", "rec-sticker", "rec-flash", "rec-dedo", "rec-fin"]) { const d = document.createElement("div"); d.id = id; document.body.appendChild(d) }
+  for (const id of ["rec-banda", "rec-marca", "rec-txt", "rec-sticker", "rec-flash", "rec-dedo", "rec-gancho", "rec-cuenta", "rec-fin"]) { const d = document.createElement("div"); d.id = id; document.body.appendChild(d) }
   // cámara: lleva el centro de un elemento al centro de la pantalla, con zoom (sobre la sección visible, no sobre la página entera)
   const C = { sec: null, tx: 0, ty: 0, z: 1 };
   window.__cam = (sel, z = 1, alto = .5, rapida = false) => {
@@ -94,8 +108,23 @@ const ESCENOGRAFIA = () => {
     const e = document.getElementById("rec-sticker"); e.innerHTML = `<b class="${ok ? "ok" : "mal"}">${t}</b>`;
     const f = document.getElementById("rec-flash"); f.className = ""; void f.offsetWidth; f.className = ok ? "ok" : "mal";
   };
+  window.__gancho = (t, chip) => { const e = document.getElementById("rec-gancho"); if (!t) { e.classList.remove("ver"); return } e.innerHTML = `<div>${chip ? `<i>${chip}</i>` : ""}<b>${t}</b></div>`; e.classList.remove("ver"); void e.offsetWidth; e.classList.add("ver") };
+  window.__cuenta = n => { const e = document.getElementById("rec-cuenta"); if (!n) { e.classList.remove("ver"); return } e.innerHTML = `<b>${n}</b><small>¿LA SABÉS?</small>`; e.classList.add("ver") };
   window.__fin = html => { const e = document.getElementById("rec-fin"); e.innerHTML = html; e.classList.add("ver") };
 };
+
+// Gancho del primer segundo: lo que hace que no pasen de largo (se elige uno por día)
+const GANCHOS = {
+  tapa: ["¿La reconocés pixelada?", "Solo para fans del rock nacional", "¿Cuántas tapas sacás?"],
+  antes: ["¿Cuál salió primero?", "Esta es más difícil de lo que parece", "Solo para fans del rock nacional"],
+  bingo: ["¿De qué banda es esta tapa?", "¿Cuántas tapas reconocés?", "Solo para fans del rock nacional"],
+  piojos: ["Solo para fans de Los Piojos", "¿Te sabés la letra?", "¿Qué palabra falta?"],
+  ahorcado: ["¿Lo sacás antes que yo?", "¿Qué tema es?", "Solo para fans del rock nacional"],
+  abre: ["¿Qué tema abre este disco?", "Solo para fans de verdad", "¿Te sabés el tema 1?"],
+  conexiones: ["¿Qué temas van juntos?", "Solo para fans del rock nacional", "Esta es difícil"],
+  grilla: ["El juego más difícil de rock nacional", "¿La llenás en 90 segundos?", "Solo para fans de verdad"],
+};
+const CHIPS = ["TRIVIA DE ROCK NACIONAL", "JUGÁ CONMIGO", "DESAFÍO DEL DÍA"];
 
 // Math.random con semilla: la partida "libre" sale distinta cada día pero igual si se vuelve a grabar
 const SEMILLA = s => {
@@ -123,6 +152,10 @@ const SONIDOS = (() => {
     whoosh: (() => { let lp = 0; return hacer(.4, t => { const k = .02 + .2 * Math.sin(Math.PI * t / .4); lp += k * (rnd() - lp); return lp * Math.sin(Math.PI * t / .4) ** 2 * .9 }) })(),
     // texto nuevo arriba: "pop" corto
     pop: hacer(.12, t => tono(380 + 900 * t / .12, t) * env(t, .003, .035) * .45),
+    // gancho: golpe grave con platillo
+    golpe: hacer(.9, t => (tono(55 + 60 * Math.exp(-t * 18), t) * env(t, .002, .22) * .9 + rnd() * env(t, .001, .35) * .28)),
+    // cuenta regresiva: tic de reloj
+    tic: hacer(.09, t => (tono(2100, t) * .6 + tono(3150, t) * .25) * env(t, .001, .02) * .6),
     // cierre: arpegio que sube y queda sonando
     fin: hacer(1.6, t => { const notas = [523.3, 659.3, 784, 1046.5]; let v = 0;
       notas.forEach((fr, i) => { const tt = t - i * .09; if (tt > 0) v += (tono(fr, tt) * .5 + tono(fr * 2, tt) * .15) * env(tt, .004, i === 3 ? .55 : .25) }); return v * .32 }),
@@ -250,7 +283,8 @@ const JUEGOS = {
     await A.imagenes("#stage");
     await A.cam("#stage", 1.45, .5, true); A.txt("¿Qué disco es?"); await A.grabando();
     await espera(1700);
-    await A.cam("#opts", 1.12, .6); await espera(700);
+    await A.cuenta(); A.banda(await pg.evaluate(() => G.actual.a));
+    await A.cam("#opts", 1.12, .6); await espera(500);
     await A.tocar(pg.locator('#opts button:not([data-ok="1"])').first()); A.sticker("✘ NO", false); await espera(900);
     await A.cam("#stage", 1.35, .5); A.txt("Se aclara con cada error…"); await espera(1500);
     await A.cam("#opts", 1.12, .6); await espera(500);
@@ -259,8 +293,8 @@ const JUEGOS = {
     // segunda tapa, de una
     await A.tocar(pg.locator("#next")); await A.cam(null); A.txt("¿Y esta?");
     await pg.locator('#opts button[data-ok="1"]').waitFor({ timeout: 15000 }); await A.imagenes("#stage");
-    await A.cam("#stage", 1.45, .5); await espera(1500);
-    await A.cam("#opts", 1.12, .6); await espera(500);
+    await A.cam("#stage", 1.45, .5); await espera(600); await A.cuenta(); A.banda(await pg.evaluate(() => G.actual.a));
+    await A.cam("#opts", 1.12, .6); await espera(400);
     await A.tocar(pg.locator('#opts button[data-ok="1"]')); A.sticker("✔ DE UNA", true);
     A.txt(await pg.evaluate(() => `${G.actual.t} · ${G.actual.a}`)); await espera(1800);
   },
@@ -273,7 +307,8 @@ const JUEGOS = {
       await A.imagenes("#v-antes");
       const bien = await pg.evaluate(() => Math.sign(ANT.der.d[2] - ANT.izq.d[2]) < 0 ? "#ant-antes" : "#ant-despues");
       const mal = bien === "#ant-antes" ? "#ant-despues" : "#ant-antes", ok = k < 2;
-      await A.cam("#antes-duelo", 1.08, .5); await espera(700);
+      await A.cam("#antes-duelo", 1.08, .5); await espera(k ? 700 : 300); if (!k) await A.cuenta();
+      for (const x of await pg.evaluate(() => [ANT.izq.d[0], ANT.der.d[0]])) A.banda(x);
       await A.tocar(pg.locator(ok ? bien : mal)); A.sticker(ok ? "✔ +10" : "✘ PERDÍ", ok);
       await A.cam("#antes-der .anio", 1.3, .5, true); await espera(1500);
       if (!ok) { A.txt(await pg.evaluate(() => `Era de ${ANT.der.d[2]}`)); await espera(1500); break }
@@ -291,7 +326,7 @@ const JUEGOS = {
     A.txt("¿De qué banda es esta tapa?"); await A.cam("#bingo-cab img", 1.7, .42, true); await A.grabando(); await espera(1000);
     for (let k = 0; k < 5; k++) {
       if (k) { await A.imagenes("#bingo-cab"); await A.cam("#bingo-cab img", 1.7, .42, true); await espera(700) }
-      const r = await pg.evaluate(() => { const c = BIN.mazo[BIN.i]; return { i: BIN.bandas.indexOf(c.b), b: c.b } });
+      const r = await pg.evaluate(() => { const c = BIN.mazo[BIN.i]; return { i: BIN.bandas.indexOf(c.b), b: c.b } }); A.banda(r.b); if (!k) await A.cuenta();
       await A.cam("#bingo-grilla", 1.12, .55, true);
       const celdas = pg.locator("#bingo-grilla .bin-c");
       if (k === 2) { // un error
@@ -308,7 +343,7 @@ const JUEGOS = {
     A.txt("Completá la letra de Los Piojos"); await A.cam("#pio-frase", 1.15, .45); await A.grabando(); await espera(2000);
     for (let k = 0; k < 2; k++) {
       if (k) { await A.tocar(pg.locator("#pio-sig")); await pg.locator("#pio-ops button:not([disabled])").first().waitFor({ timeout: 8000 }); A.txt("¿Y esta?"); await A.cam("#pio-frase", 1.15, .45); await espera(1800) }
-      const w = await pg.evaluate(() => PIO.j.palabra), ops = pg.locator("#pio-ops button");
+      const w = await pg.evaluate(() => PIO.j.palabra), ops = pg.locator("#pio-ops button"); A.banda("Los Piojos"); if (!k) await A.cuenta();
       await A.cam("#pio-ops", 1.15, .6); await espera(500);
       if (k === 0) {
         const n = await ops.count(); for (let i = 0; i < n; i++) if ((await ops.nth(i).innerText()).trim() !== w) { await A.tocar(ops.nth(i)); break }
@@ -333,7 +368,7 @@ const JUEGOS = {
       if (await pg.evaluate(() => AHO.j && AHO.j.fin)) break;
     }
     await A.cam("#aho-palabra", 1.2, .45); A.sticker("✔ ¡SALIÓ!", true);
-    A.txt(await pg.evaluate(() => `${AHO.j.t} · ${AHO.j.banda}`)); await espera(2000);
+    A.txt(await pg.evaluate(() => `${AHO.j.t} · ${AHO.j.banda}`)); A.banda(await pg.evaluate(() => AHO.j.banda)); await espera(2000);
   },
   async abre(pg, A) {
     await A.ir("abre", "libre");
@@ -342,6 +377,7 @@ const JUEGOS = {
     for (let k = 0; k < 2; k++) {
       if (k) { await A.tocar(pg.locator("#abre-sig")); await pg.locator("#abre-opts button:not([disabled])").first().waitFor({ timeout: 15000 }); await A.imagenes("#v-abre"); A.txt("¿Y este?"); await A.cam("#abre-tapa", 1.5, .45); await espera(1400) }
       await A.cam("#abre-opts", 1.12, .55); await espera(600);
+      if (!k) await A.cuenta(); A.banda(await pg.evaluate(() => ABR.j.d && ABR.j.d[0]).catch(() => null));
       const i = await pg.evaluate(() => ABR.j.ops.indexOf(ABR.j.target));
       await A.tocar(pg.locator(`#abre-op${i}`)); A.sticker(k ? "✔ +20" : "✔ ¡ESE!", true); await espera(1600);
     }
@@ -371,7 +407,7 @@ const JUEGOS = {
       await A.cam("#grilla-tabla", 1.18, .5, true);
       await A.tocar(pg.locator(`#grilla-tabla button[data-k="${k}"]`), { rapido: true }); await A.cam("#grilla-panel", 1.15, .55, true);
       const cond = await pg.evaluate(k => `${GRI.filas[Math.floor(k / 3)].t} + ${GRI.cols[k % 3].t}`, k); A.txt(cond);
-      const banda = await pg.evaluate(([k, u]) => (GRI.resp[k].find(b => !u.includes(b)) || GRI.resp[k][0]), [k, [...usadas]]); usadas.add(banda);
+      const banda = await pg.evaluate(([k, u]) => (GRI.resp[k].find(b => !u.includes(b)) || GRI.resp[k][0]), [k, [...usadas]]); usadas.add(banda); A.banda(banda);
       if (n === 1) { // una que no cumple
         const mala = await pg.evaluate(k => griBandas().map(b => b.a).find(b => !GRI.resp[k].includes(b)), k);
         await A.escribir("#grilla-in", mala); await pg.locator("#grilla-in").press("Enter"); A.sticker("✘ NO CUMPLE", false); await espera(900);
@@ -379,7 +415,7 @@ const JUEGOS = {
       }
       await A.escribir("#grilla-in", banda); await pg.locator("#grilla-in").press("Enter"); A.sticker("✔ CUMPLE", true); await A.cam("#grilla-tabla", 1.18, .5, true); await espera(900);
     }
-    A.txt("¿Llenás las 9 antes del minuto?"); await A.cam("#grilla-tabla", 1.05, .5); await espera(1500);
+    A.txt("¿Llenás las 9 en 90 segundos?"); await A.cam("#grilla-tabla", 1.05, .5); await espera(1500);
   },
 };
 export const GRABABLES = Object.keys(JUEGOS);
@@ -390,7 +426,7 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
   elegirVoz(semilla);
   const cuadrosDir = path.join(salida, `reel-${juego}-cuadros`);
   fs.rmSync(cuadrosDir, { recursive: true, force: true }); fs.mkdirSync(cuadrosDir, { recursive: true });
-  const srv = await servir(puerto), b = await chromium.launch(), cuadros = [], eventos = [], frases = [];
+  const srv = await servir(puerto), b = await chromium.launch(), cuadros = [], eventos = [], frases = [], bandas = new Set(); let portada = 0;
   try {
     const ctx = await b.newContext({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
     await ctx.route(/supabase\.co|goatcounter|accounts\.google/, r => r.abort());
@@ -427,7 +463,16 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
         await pg.evaluate(() => scrollTo(0, 0));
       },
       // la grabación arranca recién con la primera pregunta en pantalla (el primer segundo tiene que enganchar)
-      async grabando() { await espera(1100); grabando = true; const t = await pg.evaluate(() => document.getElementById("rec-txt").innerText); decir(t) },
+      async grabando() {
+        await espera(1100); const gs = GANCHOS[juego] || ["Solo para fans del rock nacional"], h = [...String(semilla)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 3);
+        const g = gs[h % gs.length], chip = CHIPS[(h >> 4) % CHIPS.length];
+        await pg.evaluate(([g, c]) => window.__gancho(g, c), [g, chip]); await espera(120);
+        grabando = true; portada = Date.now() / 1000; sonar("golpe", .9); decir(g); await espera(1700);
+        await pg.evaluate(() => window.__gancho("")); await espera(250);
+        const t = await pg.evaluate(() => document.getElementById("rec-txt").innerText); sonar("pop", .8); decir(t) },
+      // cuenta regresiva antes de la respuesta: da tiempo a pensar (y a que se queden mirando)
+      async cuenta(n = 3) { for (let i = n; i >= 1; i--) { await pg.evaluate(i => window.__cuenta(i), i); sonar("tic", 1); await espera(720) } await pg.evaluate(() => window.__cuenta(0)) },
+      banda(b) { if (b) bandas.add(String(b)) },
       cam: async (sel, z = 1, alto = .5, rapida = false) => { sonar("whoosh", rapida ? .35 : .6); await pg.evaluate(([s, z, a, r]) => window.__cam(s, z, a, r), [sel, z, alto, rapida]); await espera(rapida ? 550 : 1000) },
       txt: t => { if (t) { sonar("pop", .8); decir(t) } return pg.evaluate(t => window.__txt(t), t) },
       sticker: (t, ok) => { sonar(ok ? "bien" : "mal"); decir(t, .25); return pg.evaluate(([t, ok]) => window.__sticker(t, ok), [t, ok]) },
@@ -445,7 +490,7 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
     };
     await JUEGOS[juego](pg, A);
     await pg.evaluate(() => { document.getElementById("rec-dedo").style.opacity = 0; window.__txt("") });
-    sonar("fin"); decir("¿Cuántas sacás vos? Jugá gratis en juegosrock.com.ar", .3); await pg.evaluate(() => window.__fin(`<span class="chip">JUEGOS ROCK</span><h1>¿Cuántas<br>sacás vos?</h1><p>✔ Un desafío nuevo cada día<br>✔ Ranking con todos<br>✔ Gratis, sin descargar nada</p><span class="url">juegosrock.com.ar</span>`));
+    sonar("fin"); decir("¿Cuántas sacaste? Comentalo, y seguinos para el desafío de mañana", .3); await pg.evaluate(() => window.__fin(`<span class="chip">JUEGOS ROCK</span><h1>¿Cuántas<br>sacaste?</h1><p>👇 Comentalo<br>🔔 Seguí a @juegosrock: desafío nuevo cada día<br>✔ Gratis en</p><span class="url">juegosrock.com.ar</span>`));
     await espera(4300);
     grabando = false; await cdp.send("Page.stopScreencast");
     if (cuadros.length < 20) throw new Error(`se grabaron muy pocos cuadros (${cuadros.length})`);
@@ -469,5 +514,5 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
     "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", mp4]);
   fs.rmSync(cuadrosDir, { recursive: true, force: true });
   log(`🎬 Video grabado en la página (${juego}, voz ${(process.env.EDGE_VOZ || VOZ_DEL_DIA).replace(/^es-AR-|Neural$/g, "")}): ${cuadros.length} cuadros, ${eventos.length} sonidos, ${voces.length} frases de voz, ${(cuadros.at(-1).t - cuadros[0].t).toFixed(1)} s → ${path.basename(mp4)}`);
-  return mp4;
+  return { mp4, bandas: [...bandas], portadaMs: Math.max(0, Math.round((portada - cuadros[0].t) * 1000) + 600) };
 }
