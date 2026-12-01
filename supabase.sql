@@ -84,3 +84,89 @@ drop policy if exists "guardar mi cuenta" on cuentas;
 create policy "ver mi cuenta" on cuentas for select using (auth.uid() = user_id);
 create policy "crear mi cuenta" on cuentas for insert with check (auth.uid() = user_id);
 create policy "guardar mi cuenta" on cuentas for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+
+-- ===== Chat general =====
+-- Leen todos; escriben solo los que entraron con Google. Prohibido spoilear: el moderador borra y banea.
+-- Los controles están acá (no en la página): sin sesión no se escribe, el baneado no escribe, 1 mensaje cada 5 s, sin links.
+-- Los mensajes de más de 7 días se borran solos. El user_id no se muestra a nadie (solo se leen las columnas públicas).
+create table if not exists chat (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  nombre text not null check (char_length(nombre) between 1 and 20),
+  texto text not null check (char_length(texto) between 1 and 300),
+  mod boolean not null default false,
+  reportes int not null default 0,
+  creado timestamptz not null default now()
+);
+create index if not exists chat_creado on chat (creado);
+create index if not exists chat_usuario on chat (user_id, creado);
+create table if not exists chat_moderadores (user_id uuid primary key references auth.users(id) on delete cascade);
+create table if not exists chat_baneados (user_id uuid primary key references auth.users(id) on delete cascade, nombre text, motivo text, creado timestamptz not null default now());
+create table if not exists chat_reportes (msg bigint references chat(id) on delete cascade, user_id uuid references auth.users(id) on delete cascade, primary key (msg, user_id));
+alter table chat enable row level security;
+alter table chat_moderadores enable row level security; -- sin políticas: nadie las lee ni las toca desde la página
+alter table chat_baneados enable row level security;
+alter table chat_reportes enable row level security;
+
+create or replace function chat_es_mod() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from chat_moderadores where user_id = auth.uid()) $$;
+
+create or replace function chat_antes() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Entrá con Google para escribir'; end if;
+  if exists (select 1 from chat_baneados where user_id = auth.uid()) then raise exception 'baneado'; end if;
+  if exists (select 1 from chat where user_id = auth.uid() and creado > now() - interval '5 seconds') then raise exception 'despacio'; end if;
+  new.user_id := auth.uid(); new.creado := now(); new.reportes := 0; new.mod := chat_es_mod();
+  new.texto := btrim(new.texto); new.nombre := btrim(new.nombre);
+  if char_length(new.texto) = 0 then raise exception 'vacio'; end if;
+  if not new.mod and new.texto ~* '(https?://|www\.|\.(com|ar|net|org|io|ly)\y)' then raise exception 'links'; end if;
+  if not new.mod and new.nombre ~* '(juegos ?rock|moderador|admin)' then raise exception 'nombre'; end if;
+  delete from chat where creado < now() - interval '7 days';
+  return new;
+end $$;
+drop trigger if exists chat_antes on chat;
+create trigger chat_antes before insert on chat for each row execute function chat_antes();
+
+drop policy if exists "leer chat" on chat;
+drop policy if exists "escribir chat" on chat;
+drop policy if exists "borrar chat" on chat;
+create policy "leer chat" on chat for select using (true);
+create policy "escribir chat" on chat for insert to authenticated with check (true); -- lo controla chat_antes()
+create policy "borrar chat" on chat for delete to authenticated using (chat_es_mod() or user_id = auth.uid());
+revoke all on chat from anon, authenticated;
+grant select (id, nombre, texto, mod, reportes, creado) on chat to anon, authenticated;
+grant insert (nombre, texto) on chat to authenticated;
+grant delete on chat to authenticated;
+
+-- lo que la página necesita saber de quien está mirando
+create or replace function chat_yo() returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('mod', chat_es_mod(), 'baneado', exists (select 1 from chat_baneados where user_id = auth.uid()), 'mios',
+    coalesce((select json_agg(id) from chat where user_id = auth.uid()), '[]'::json)) $$;
+-- banear desde un mensaje: se borran todos sus mensajes y no puede escribir más
+create or replace function chat_banear(msg bigint, motivo text default 'spoiler') returns void language plpgsql security definer set search_path = public as $$
+declare u uuid; n text;
+begin
+  if not chat_es_mod() then raise exception 'solo moderadores'; end if;
+  select c.user_id, c.nombre into u, n from chat c where c.id = msg;
+  if u is null then return; end if;
+  if exists (select 1 from chat_moderadores where user_id = u) then raise exception 'no se puede banear a un moderador'; end if;
+  insert into chat_baneados (user_id, nombre, motivo) values (u, n, left(motivo, 100)) on conflict (user_id) do nothing;
+  delete from chat where user_id = u;
+end $$;
+create or replace function chat_baneados_lista() returns table (user_id uuid, nombre text, motivo text, creado timestamptz)
+  language sql stable security definer set search_path = public as $$
+  select b.user_id, b.nombre, b.motivo, b.creado from chat_baneados b where chat_es_mod() order by b.creado desc limit 200 $$;
+create or replace function chat_desbanear(u uuid) returns void language plpgsql security definer set search_path = public as $$
+begin if not chat_es_mod() then raise exception 'solo moderadores'; end if; delete from chat_baneados where user_id = u; end $$;
+create or replace function chat_reportar(msg bigint) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return; end if;
+  insert into chat_reportes (msg, user_id) values (msg, auth.uid()) on conflict do nothing;
+  if found then update chat set reportes = reportes + 1 where id = msg; end if;
+end $$;
+revoke execute on function chat_banear(bigint, text), chat_baneados_lista(), chat_desbanear(uuid), chat_reportar(bigint), chat_yo() from public, anon;
+grant execute on function chat_banear(bigint, text), chat_baneados_lista(), chat_desbanear(uuid), chat_reportar(bigint), chat_yo() to authenticated;
+
+-- Moderador: correr UNA vez a mano en el editor SQL de Supabase, con tu mail de Google (no lo dejes escrito acá):
+--   insert into chat_moderadores select id from auth.users where email = 'TU_MAIL' on conflict do nothing;

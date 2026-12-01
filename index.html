@@ -203,6 +203,25 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--rojo);outline-o
 footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .seguinos{margin-top:22px;background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .seguinos>b{font-family:var(--display);font-weight:400;font-size:1.5rem;line-height:1}
+.chat-reglas{background:var(--crema);border:3px solid var(--rojo);box-shadow:4px 4px 0 var(--tinta);padding:8px 12px;display:flex;flex-direction:column;gap:2px;margin-bottom:12px;font-size:.85rem;line-height:1.35}
+.chat-reglas>b{font-family:var(--display);font-weight:400;font-size:1rem;color:var(--rojo)}
+.chat-lista{background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);height:max(300px,min(60vh,560px));overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.chat-m{display:flex;flex-direction:column;gap:2px;padding:6px 8px;background:#fff;border:2px solid var(--tinta);max-width:92%;align-self:flex-start;overflow-wrap:anywhere}
+.chat-m.mio{align-self:flex-end;background:#fdecc0}
+.chat-m.mod{border-color:var(--rojo);background:#fff0ef}
+.chat-m p{margin:0;line-height:1.35}
+.chat-m header{display:flex;gap:8px;align-items:baseline;font-size:.78rem;color:var(--sombra)}
+.chat-m header b{color:var(--tinta);font-size:.88rem}
+.chat-m .es-mod{background:var(--rojo);color:#fff;font:700 .62rem var(--mono);padding:2px 5px;letter-spacing:1px}
+.chat-m .acc{display:flex;gap:10px;font-size:.75rem}
+.chat-m .acc button{background:none;border:0;padding:0;color:var(--sombra);text-decoration:underline;cursor:pointer;font:inherit}
+.chat-m .acc button.fuerte{color:var(--rojo);font-weight:800}
+.chat-m.oculto p{font-style:italic;color:var(--sombra)}
+.chat-form{display:flex;gap:8px;margin-top:12px}
+.chat-form input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:3px solid var(--tinta);background:#fff}
+.chat-pie{font-size:.85rem;margin:8px 0 90px}
+.chat-mod{margin-top:14px;background:var(--crema);border:3px dashed var(--tinta);padding:12px;font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+.chat-mod .fila-b{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .gri-novedad{background:var(--crema);border:3px solid var(--rojo);box-shadow:4px 4px 0 var(--tinta);padding:12px 14px;margin:0 0 12px;display:flex;flex-direction:column;gap:4px}
 .gri-novedad>b{font-family:var(--display);font-weight:400;font-size:1.1rem;color:var(--rojo)}
 .redes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
@@ -908,6 +927,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
       <div class="aviso-pasado" id="aviso-pasado" hidden></div>
       <div class="hub-acc">
         <button class="btn" id="b-resumen" type="button">Compartir mi día</button>
+        <button class="btn sec" id="b-chat" type="button" data-ir="chat" hidden>💬 Chat rockero</button>
         <button class="btn sec" id="b-instalar" type="button" hidden>Instalar app</button>
       </div>
       <p class="aviso" id="ios-ayuda" hidden>Para tenerla como app en el iPhone: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</p>
@@ -1185,6 +1205,19 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
     <div class="aho-teclado" id="aho-teclado" role="group" aria-label="Letras"></div>
     <div class="con-msg" id="aho-msg" aria-live="polite"></div>
     <div class="fila"><button class="btn" id="aho-sig" type="button" hidden>Siguiente</button></div>
+  </section>
+
+  <section id="v-chat" class="sub" hidden>
+    <button class="link volver" type="button">← Inicio</button>
+    <h2>Chat rockero</h2>
+    <div class="chat-reglas"><b>🚫 Prohibido spoilear</b><span>No escribas respuestas de los desafíos del día: tapas, temas, bandas ni pistas. <b>El que spoilea queda baneado del chat.</b> Tampoco se permiten insultos, links ni spam.</span></div>
+    <div class="chat-lista" id="chat-lista" aria-live="polite"><p class="aviso">Cargando…</p></div>
+    <form class="chat-form" id="chat-form" autocomplete="off" hidden>
+      <input id="chat-in" maxlength="300" placeholder="Escribí un mensaje (sin spoilers)" autocomplete="off">
+      <button class="btn" type="submit">Enviar</button>
+    </form>
+    <p class="chat-pie" id="chat-pie"></p>
+    <div class="chat-mod" id="chat-mod" hidden></div>
   </section>
 
   <section id="v-yo" class="sub" hidden>
@@ -6247,14 +6280,14 @@ window.redesExportar=async(dia,turno,disco,extra)=>{
 };
 
 const RUTAS={inicio:"/",diario:"/tapa-del-dia/",normal:"/adivina-la-tapa/",tema:"/adivina-el-tema/",antes:"/antes-o-despues/",
-  orden:"/ordena-la-discografia/",abre:"/tema-numero-1/",pato:"/de-que-disco-es/",piojos:"/completa-la-letra/",cpiojos:"/cargar-piojos/",ahorcado:"/ahorcado-rockero/",conexiones:"/conexiones/",impostor:"/que-tema-no-esta/",top:"/ranking/",yo:"/mis-estadisticas/",contenido:"/contenido/",letra:"/de-que-tema-es/",bingo:"/bingo-rockero/",frases:"/cargar-frases/",banda:"/la-banda-del-dia/",grilla:"/grilla-rockera/",armar:"/arma-la-tapa/",marcar:"/marcar-tapas/"};
+  orden:"/ordena-la-discografia/",abre:"/tema-numero-1/",pato:"/de-que-disco-es/",piojos:"/completa-la-letra/",cpiojos:"/cargar-piojos/",ahorcado:"/ahorcado-rockero/",conexiones:"/conexiones/",impostor:"/que-tema-no-esta/",top:"/ranking/",yo:"/mis-estadisticas/",chat:"/chat/",contenido:"/contenido/",letra:"/de-que-tema-es/",bingo:"/bingo-rockero/",frases:"/cargar-frases/",banda:"/la-banda-del-dia/",grilla:"/grilla-rockera/",armar:"/arma-la-tapa/",marcar:"/marcar-tapas/"};
 const vistaDeRuta=p=>{ p=(p||"/").replace(/index\.html$/,""); if(!p.endsWith("/")) p+="/"; return Object.keys(RUTAS).find(k=>RUTAS[k]===p)||"inicio" };
 const SEO=window.SEO_PAGINAS||{};
 function seoBloque(v){
   const P=SEO[v]; if(!P) return "";
   let h=`<h2>${esc(P.h)}</h2>`+(P.texto||[]).map(t=>`<p>${esc(t)}</p>`).join("");
   if(P.faq) h+=`<h3>Preguntas frecuentes</h3>`+P.faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
-  h+=`<h3>Todos los juegos</h3><nav aria-label="Juegos">`+Object.keys(RUTAS).filter(k=>SEO[k]&&!["yo","contenido","marcar","frases","cpiojos"].includes(k)&&(k!=="letra"||LETRA_ON)&&(k!=="bingo"||BINGO_ON)&&(k!=="pato"||PATO_ON)&&(k!=="piojos"||PIOJOS_ON)).map(k=>`<a href="${RUTAS[k]}" data-ir="${k}">${k==="inicio"?"Inicio":esc(SEO[k].h.split(":")[0])}</a>`).join("")+`</nav>`;
+  h+=`<h3>Todos los juegos</h3><nav aria-label="Juegos">`+Object.keys(RUTAS).filter(k=>SEO[k]&&!["yo","chat","contenido","marcar","frases","cpiojos"].includes(k)&&(k!=="letra"||LETRA_ON)&&(k!=="bingo"||BINGO_ON)&&(k!=="pato"||PATO_ON)&&(k!=="piojos"||PIOJOS_ON)).map(k=>`<a href="${RUTAS[k]}" data-ir="${k}">${k==="inicio"?"Inicio":esc(SEO[k].h.split(":")[0])}</a>`).join("")+`</nav>`;
   return h;
 }
 function seoAplicar(v){
@@ -6267,7 +6300,7 @@ function seoAplicar(v){
 addEventListener("popstate",()=>irA(vistaDeRuta(location.pathname),"pop"));
 
 const SUBJUEGOS={ahorcado:"v-ahorcado",impostor:"v-imp",conexiones:"v-con",tema:"v-tema",antes:"v-antes",orden:"v-orden",abre:"v-abre",banda:"v-banda",grilla:"v-grilla",armar:"v-armar",letra:"v-letra",bingo:"v-bingo",pato:"v-pato",piojos:"v-piojos"};
-const VISTAS=["v-juego","v-fin","v-top","v-hub","v-yo","v-cont","v-marcar","v-frases","v-cpiojos",...Object.values(SUBJUEGOS)];
+const VISTAS=["v-juego","v-fin","v-top","v-hub","v-yo","v-chat","v-cont","v-marcar","v-frases","v-cpiojos",...Object.values(SUBJUEGOS)];
 // Páginas internas (contenido para redes, marcar tapas, cargar frases): solo se abren en el navegador donde el dueño
 // entró una vez con su link secreto (?llave=...). En el código solo está la huella (SHA-256) de la llave, no la llave.
 const INTERNAS=["contenido","marcar","frases","cpiojos"];
@@ -6323,9 +6356,10 @@ function irA(v,como){
     if(v==="banda"){ modoInicial("banda"); (BAN.obj&&BAN.modo===MODO.banda&&BAN.dia===diaSel())?banPintar():banIniciar() }
     return;
   }
-  if(v==="inicio"){ $("v-hub").hidden=false; window.scrollTo(0,0); hubMarcar(); return }
+  if(v==="inicio"){ $("v-hub").hidden=false; window.scrollTo(0,0); hubMarcar(); chatHay().then(ok=>{ $("b-chat").hidden=!ok||TODO_ROCK }); return }
   if(v==="top"){ $("v-top").hidden=false; if(G) actualizar(); cargarTop(); return }
   if(v==="yo"){ $("v-yo").hidden=false; window.scrollTo(0,0); yoPintar(); return }
+  if(v==="chat"){ $("v-chat").hidden=false; window.scrollTo(0,0); chatAbrir(); return }
   if(v==="marcar"){ $("v-marcar").hidden=false; window.scrollTo(0,0); marIniciar(); return }
   if(v==="contenido"){ $("v-cont").hidden=false; window.scrollTo(0,0); contIniciar(); return }
   if(v==="frases"){ $("v-frases").hidden=false; window.scrollTo(0,0); fraIniciar(); return }
@@ -6351,6 +6385,81 @@ function irA(v,como){
 }
 document.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>irA(b.dataset.ir));
 // Inicio: marca los desafíos de hoy ya jugados
+// ===== Chat general =====
+// Leen todos; escriben los que entraron con Google. Las reglas (quién escribe, baneos, 1 mensaje cada 5 s, sin links) están en Supabase (supabase.sql).
+// Se consulta cada 4 segundos solo mientras el chat está abierto y la pestaña a la vista.
+const CHAT={msgs:[],ult:0,yo:{mod:false,baneado:false,mios:[]},timer:null,activo:null,enviando:false,todo:0};
+const chatHora=t=>new Date(t).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Argentina/Buenos_Aires"});
+const chatDiaTxt=t=>{ const d=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date(t)); return d===hoyAR()?"":`${d.slice(8,10)}/${d.slice(5,7)} ` };
+async function chatHay(){ // ¿ya está creada la tabla en Supabase? (si no, el botón no aparece)
+  if(!TOP_ON) return false; if(CHAT.activo!==null) return CHAT.activo;
+  try{ const r=await fetch(`${SUPA_URL}/rest/v1/chat?select=id&limit=1`,{headers:supaHeaders}); CHAT.activo=r.ok }catch(e){ CHAT.activo=false } return CHAT.activo }
+async function chatRpc(f,cuerpo={}){ const t=await cuentaToken(); if(!t) throw new Error("sesion");
+  const r=await fetch(`${SUPA_URL}/rest/v1/rpc/${f}`,{method:"POST",headers:{...supaHeaders,Authorization:`Bearer ${t}`},body:JSON.stringify(cuerpo)});
+  if(!r.ok) throw new Error((await r.json().catch(()=>({}))).message||"error"); const x=await r.text(); return x?JSON.parse(x):null }
+async function chatAbrir(){
+  if(!await chatHay()){ $("chat-lista").innerHTML=`<p class="aviso">El chat todavía no está activado.</p>`; $("chat-form").hidden=true; return }
+  CHAT.msgs=[]; CHAT.ult=0; CHAT.todo=0; $("chat-lista").innerHTML=`<p class="aviso">Cargando…</p>`;
+  if(cuentaSesion()) try{ CHAT.yo=await chatRpc("chat_yo")||CHAT.yo }catch(e){}
+  chatPie(); await chatTraer(true); chatModPintar();
+  clearInterval(CHAT.timer); CHAT.timer=setInterval(()=>{ if(vista!=="chat"){ clearInterval(CHAT.timer); return } if(!document.hidden) chatTraer() },4000);
+}
+async function chatTraer(todo){
+  // cada 30 s se trae todo de nuevo (así desaparecen los borrados); si no, solo lo nuevo
+  if(!todo&&Date.now()-CHAT.todo>30000) todo=true;
+  const desde=new Date(Date.now()-3*864e5).toISOString();
+  const q=todo?`creado=gte.${desde}&order=id.desc&limit=150`:`id=gt.${CHAT.ult}&order=id.asc&limit=100`;
+  try{ const r=await fetch(`${SUPA_URL}/rest/v1/chat?select=id,nombre,texto,mod,reportes,creado&${q}`,{headers:supaHeaders,cache:"no-store"}); if(!r.ok) return;
+    let l=await r.json(); if(todo){ l.reverse(); CHAT.msgs=l; CHAT.todo=Date.now() } else { if(!l.length) return; CHAT.msgs=CHAT.msgs.concat(l).slice(-200) }
+    CHAT.ult=CHAT.msgs.length?CHAT.msgs[CHAT.msgs.length-1].id:CHAT.ult; chatPintar() }catch(e){}
+}
+function chatPintar(){
+  const el=$("chat-lista"), abajo=el.scrollHeight-el.scrollTop-el.clientHeight<80, mios=new Set(CHAT.yo.mios||[]), logueado=!!cuentaSesion();
+  if(!CHAT.msgs.length){ el.innerHTML=`<p class="aviso">Todavía no hay mensajes. ¡Arrancá la charla! (sin spoilers 😉)</p>`; return }
+  el.innerHTML=CHAT.msgs.map(m=>{ const oculto=m.reportes>=3&&!CHAT.yo.mod;
+    const acc=[]; if(logueado&&!mios.has(m.id)&&!m.mod) acc.push(`<button type="button" data-a="reportar">Reportar</button>`);
+    if(mios.has(m.id)||CHAT.yo.mod) acc.push(`<button type="button" data-a="borrar">Borrar</button>`);
+    if(CHAT.yo.mod&&!m.mod) acc.push(`<button type="button" class="fuerte" data-a="banear">Banear</button>`);
+    return `<div class="chat-m${mios.has(m.id)?" mio":""}${m.mod?" mod":""}${oculto?" oculto":""}" data-id="${m.id}"><header><b>${esc(m.nombre)}</b>${m.mod?`<span class="es-mod">MODERADOR</span>`:""}<span>${chatDiaTxt(m.creado)}${chatHora(m.creado)}</span>${CHAT.yo.mod&&m.reportes?`<span>⚑ ${m.reportes}</span>`:""}</header>
+      <p>${oculto?"Mensaje oculto por reportes.":esc(m.texto)}</p>${acc.length?`<div class="acc">${acc.join("")}</div>`:""}</div>` }).join("");
+  el.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>chatAccion(b.dataset.a,+b.closest(".chat-m").dataset.id));
+  if(abajo||!el.dataset.listo){ el.scrollTop=el.scrollHeight; el.dataset.listo=1 }
+}
+function chatPie(){
+  const pie=$("chat-pie"), f=$("chat-form");
+  if(!cuentaSesion()){ f.hidden=true; pie.innerHTML=`Para escribir tenés que <button class="link" type="button" id="chat-entrar">entrar con Google</button>. Leer lo puede cualquiera.`; $("chat-entrar").onclick=()=>cuentaEntrar(); return }
+  if(CHAT.yo.baneado){ f.hidden=true; pie.innerHTML=`<b>Estás baneado del chat</b> por no respetar las reglas. Podés seguir leyendo y jugando.`; return }
+  f.hidden=false; pie.innerHTML=`Escribís como <b>${esc(ls.get("tapa-nombre")||"Rockero")}</b>. Se muestra tu apodo, nunca tu nombre ni tu mail.`;
+}
+const CHAT_ERRORES={despacio:"Esperá unos segundos entre mensaje y mensaje.",links:"No se pueden poner links en el chat.",nombre:"Ese apodo no se puede usar en el chat. Cambialo desde el inicio.",baneado:"Estás baneado del chat.",vacio:"Escribí algo."};
+$("chat-form").onsubmit=async e=>{
+  e.preventDefault(); if(CHAT.enviando) return;
+  const inp=$("chat-in"), texto=inp.value.trim(); if(!texto) return;
+  const nombre=String(ls.get("tapa-nombre")||"Rockero").slice(0,20), t=await cuentaToken();
+  if(!t){ chatPie(); return } CHAT.enviando=true;
+  try{ const r=await fetch(`${SUPA_URL}/rest/v1/chat`,{method:"POST",headers:{...supaHeaders,Authorization:`Bearer ${t}`,Prefer:"return=minimal"},body:JSON.stringify({nombre,texto})});
+    if(!r.ok){ const m=(await r.json().catch(()=>({}))).message||""; const k=Object.keys(CHAT_ERRORES).find(k=>m.includes(k)); if(k==="baneado"){ CHAT.yo.baneado=true; chatPie() } alert(CHAT_ERRORES[k]||"No se pudo mandar el mensaje. Probá de nuevo."); return }
+    inp.value=""; try{ CHAT.yo=await chatRpc("chat_yo")||CHAT.yo }catch(e){} await chatTraer(); $("chat-lista").scrollTop=1e9;
+  }catch(e){ alert("No se pudo mandar el mensaje. Revisá la conexión.") } finally{ CHAT.enviando=false }
+};
+async function chatAccion(a,id){
+  const m=CHAT.msgs.find(x=>x.id===id); if(!m) return;
+  try{
+    if(a==="reportar"){ if(!confirm("¿Reportar este mensaje? Con varios reportes se oculta.")) return; await chatRpc("chat_reportar",{msg:id}); alert("Gracias, lo vamos a revisar.") }
+    if(a==="borrar"){ if(!confirm("¿Borrar este mensaje?")) return; const t=await cuentaToken();
+      const r=await fetch(`${SUPA_URL}/rest/v1/chat?id=eq.${id}`,{method:"DELETE",headers:{...supaHeaders,Authorization:`Bearer ${t}`,Prefer:"return=minimal"}}); if(!r.ok) throw 0 }
+    if(a==="banear"){ const motivo=prompt(`¿Banear a ${m.nombre}? Se borran todos sus mensajes. Motivo:`,"spoiler"); if(motivo===null) return; await chatRpc("chat_banear",{msg:id,motivo:motivo||"spoiler"}); chatModPintar() }
+    await chatTraer(true);
+  }catch(e){ alert("No se pudo. Probá de nuevo.") }
+}
+async function chatModPintar(){
+  const el=$("chat-mod"); if(!CHAT.yo.mod){ el.hidden=true; return }
+  let l=[]; try{ l=await chatRpc("chat_baneados_lista")||[] }catch(e){}
+  el.hidden=false; el.innerHTML=`<b>Moderación</b><span>Sos moderador: podés borrar cualquier mensaje y banear. Los mensajes con ⚑ fueron reportados (con 3 reportes se ocultan para el resto).</span>`+
+    (l.length?`<b>Baneados (${l.length})</b>`+l.map(b=>`<div class="fila-b"><span>${esc(b.nombre||"?")} · ${esc(b.motivo||"")} · ${chatDiaTxt(b.creado)||"hoy "}${chatHora(b.creado)}</span><button class="link" type="button" data-u="${esc(b.user_id)}">Desbanear</button></div>`).join(""):`<span>No hay nadie baneado.</span>`);
+  el.querySelectorAll("[data-u]").forEach(b=>b.onclick=async()=>{ if(!confirm("¿Desbanear?")) return; try{ await chatRpc("chat_desbanear",{u:b.dataset.u}); chatModPintar() }catch(e){ alert("No se pudo.") } });
+}
+
 function hubMarcar(){
   if(TODO_ROCK){ // Todo el rock: sin desafíos del día (nada se marca como jugado)
     document.querySelectorAll(".hub .check").forEach(c=>c.remove()); document.querySelectorAll(".hub .jugado,.hub .top1").forEach(b=>b.classList.remove("jugado","top1"));
