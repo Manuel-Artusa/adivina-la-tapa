@@ -234,8 +234,11 @@ footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .chat-flota{position:fixed;right:18px;bottom:18px;z-index:35;display:flex;align-items:center;gap:6px;background:var(--rojo);color:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);
   padding:10px 16px;font:400 1.05rem var(--display);cursor:pointer}
 .chat-flota span{font-size:1rem}
-body.chat-dock{padding-right:364px}
-@media (max-width:1099px){ .chat-panel{width:min(420px,100%)} body.chat-dock{padding-right:0} }
+.chat-panel{width:min(420px,100%)}
+/* pantalla ancha: el chat es una columna más, al lado de los juegos (tarjeta como las demás, fija mientras bajás) */
+.chat-panel.dock{width:380px;top:20px;bottom:auto;right:auto;height:min(780px,calc(100vh - 40px));border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);
+  background:var(--crema);transform:none;transition:none;padding:12px 14px}
+.chat-panel.dock .chat-lista{background:#fffaf0}
 @media (max-width:640px){ .chat-flota{bottom:calc(96px + env(safe-area-inset-bottom));right:14px;padding:12px 14px} .chat-flota span{display:none} body.chat-tapa{overflow:hidden} }
 .chat-mod{background:var(--crema);border:3px dashed var(--tinta);padding:8px 10px;font-size:.82rem;max-height:30vh;overflow-y:auto}
 .chat-mod summary{font-weight:800;cursor:pointer}
@@ -6359,7 +6362,7 @@ function irA(v,como){
   $("volver-tapa").hidden=!(v==="normal"||v==="diario");
   if(v!=="tema"&&typeof temaParar==="function") temaParar();
   if(v!=="pato"&&typeof patoParar==="function") patoParar();
-  $("wrap").classList.toggle("ancho",v==="impostor"||v==="conexiones"||v==="inicio");
+  $("wrap").classList.toggle("ancho",v==="impostor"||v==="conexiones"||v==="inicio"); chatUbicar();
   if(v in SUBJUEGOS){
     $(SUBJUEGOS[v]).hidden=false; window.scrollTo(0,0);
     if(v==="impostor") impIniciar();
@@ -6420,22 +6423,34 @@ async function chatRpc(f,cuerpo={}){ const t=await cuentaToken(); if(!t) throw n
   if(!r.ok) throw new Error((await r.json().catch(()=>({}))).message||"error"); const x=await r.text(); return x?JSON.parse(x):null }
 // En la compu (pantalla ancha) el chat queda fijo a la derecha mientras jugás (se puede cerrar y se recuerda);
 // en el celu hay un botón flotante 💬 que lo abre deslizándose desde la derecha
-const chatAncho=()=>matchMedia("(min-width:1100px)").matches;
+// ¿entra el chat al lado del contenido? (columna de 380 px + separación, sin achicar la página)
+const CHAT_COL=380, CHAT_SEP=28;
+const chatWrapAncho=()=>Math.min(parseFloat(getComputedStyle($("wrap")).maxWidth)||560,innerWidth);
+const chatAncho=()=>innerWidth>=chatWrapAncho()+CHAT_SEP+CHAT_COL+40;
 const chatPanelAbierto=()=>$("chat-panel").classList.contains("abierto");
+// ubica la columna: la página y el chat quedan centrados juntos
+function chatUbicar(){
+  const p=$("chat-panel"), w=$("wrap"); if(!p) return;
+  if(!chatPanelAbierto()||!chatAncho()){
+    if(chatPanelAbierto()&&p.classList.contains("dock")){ chatPanel(false,false); return } // ya no entra al costado: queda el botón
+    p.classList.remove("dock"); p.style.left=""; w.style.marginLeft=w.style.marginRight=""; document.body.classList.remove("chat-dock"); return }
+  const ww=chatWrapAncho(), x=Math.max(16,(innerWidth-(ww+CHAT_SEP+CHAT_COL))/2);
+  w.style.marginLeft=x+"px"; w.style.marginRight="0"; p.style.left=(x+ww+CHAT_SEP)+"px"; p.classList.add("dock"); document.body.classList.add("chat-dock");
+}
 function chatPanel(abrir,recordar=true){
   const p=$("chat-panel");
   if(abrir){ if(chatPanelAbierto()) return; p.hidden=false; void p.offsetWidth; p.classList.add("abierto"); $("chat-flota").hidden=true;
-    document.body.classList.toggle("chat-dock",chatAncho()); document.body.classList.toggle("chat-tapa",!chatAncho()); chatAbrir() }
-  else { p.classList.remove("abierto"); document.body.classList.remove("chat-dock","chat-tapa"); clearInterval(CHAT.timer); $("chat-flota").hidden=false;
+    chatUbicar(); document.body.classList.toggle("chat-tapa",!chatAncho()); chatAbrir() }
+  else { p.classList.remove("abierto"); document.body.classList.remove("chat-tapa"); chatUbicar(); clearInterval(CHAT.timer); $("chat-flota").hidden=false;
     setTimeout(()=>{ if(!chatPanelAbierto()) p.hidden=true },320) }
-  if(recordar&&chatAncho()) try{ localStorage.setItem("jr-chat-cerrado",abrir?"":"1") }catch(e){}
+  if(recordar&&chatAncho()) try{ localStorage.setItem("jr-chat-cerrado2",abrir?"":"1") }catch(e){}
 }
 $("chat-cerrar").onclick=()=>chatPanel(false);
 $("chat-flota").onclick=()=>chatPanel(true);
-addEventListener("resize",()=>{ if(chatPanelAbierto()){ document.body.classList.toggle("chat-dock",chatAncho()); document.body.classList.toggle("chat-tapa",!chatAncho()) } });
+addEventListener("resize",()=>{ if(chatPanelAbierto()){ chatUbicar(); document.body.classList.toggle("chat-tapa",!chatAncho()) } });
 // al cargar: si el chat ya está activo, aparece el botón; en la compu se abre solo (salvo que lo hayan cerrado)
 setTimeout(()=>chatHay().then(ok=>{ if(!ok||TODO_ROCK) return; if(!chatPanelAbierto()) $("chat-flota").hidden=false;
-  let cerrado=false; try{ cerrado=!!localStorage.getItem("jr-chat-cerrado") }catch(e){} if(chatAncho()&&!cerrado) chatPanel(true,false) }),1200);
+  let cerrado=false; try{ cerrado=!!localStorage.getItem("jr-chat-cerrado2") }catch(e){} if(chatAncho()&&!cerrado) chatPanel(true,false) }),1200);
 async function chatAbrir(){
   if(!await chatHay()){ $("chat-lista").innerHTML=`<p class="aviso">El chat todavía no está activado.</p>`; $("chat-form").hidden=true; return }
   CHAT.msgs=[]; CHAT.ult=0; CHAT.todo=0; $("chat-lista").innerHTML=`<p class="aviso">Cargando…</p>`;
