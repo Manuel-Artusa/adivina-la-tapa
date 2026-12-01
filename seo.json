@@ -208,6 +208,14 @@
     "noindex": true,
     "texto": []
   },
+  "chat": {
+    "ruta": "/chat/",
+    "titulo": "Chat rockero | Juegos Rock",
+    "descripcion": "El chat de Juegos Rock: hablá de rock nacional con los que juegan todos los días. Sin spoilers de los desafíos del día.",
+    "h": "Chat rockero",
+    "noindex": true,
+    "texto": []
+  },
   "contenido": {
     "ruta": "/contenido/",
     "titulo": "Contenido para redes | Juegos Rock",
