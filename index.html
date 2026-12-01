@@ -6413,7 +6413,7 @@ const CHAT={msgs:[],ult:0,yo:{mod:false,baneado:false,mios:[]},timer:null,activo
 const chatHora=t=>new Date(t).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Argentina/Buenos_Aires"});
 const chatDiaTxt=t=>{ const d=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date(t)); return d===hoyAR()?"":`${d.slice(8,10)}/${d.slice(5,7)} ` };
 async function chatHay(){ // ¿ya está creada la tabla en Supabase? (si no, el botón no aparece)
-  if(!TOP_ON||!chatAbierto()) return false; if(CHAT.activo!==null) return CHAT.activo;
+  if(!(TOP_ON||(PREVIA&&SUPA_URL&&!SUPA_URL.startsWith("__")))||!chatAbierto()) return false; // en la vista previa (solo el dueño, con la llave) se ve el chat real if(CHAT.activo!==null) return CHAT.activo;
   try{ const r=await fetch(`${SUPA_URL}/rest/v1/chat?select=id&limit=1`,{headers:supaHeaders}); CHAT.activo=r.ok }catch(e){ CHAT.activo=false } return CHAT.activo }
 async function chatRpc(f,cuerpo={}){ const t=await cuentaToken(); if(!t) throw new Error("sesion");
   const r=await fetch(`${SUPA_URL}/rest/v1/rpc/${f}`,{method:"POST",headers:{...supaHeaders,Authorization:`Bearer ${t}`},body:JSON.stringify(cuerpo)});
