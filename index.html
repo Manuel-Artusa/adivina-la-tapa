@@ -1333,7 +1333,7 @@ const GOOGLE_ID = "__GOOGLE_ID__";
 // Vista previa (?previa=AAAA-MM-DD, de 1 a 3 días adelante): la página como va a estar ese día, para revisarla antes.
 // No guarda nada en el navegador ni sube puntajes al top
 // Huella SHA-256 de la llave de las páginas internas (la llave no está en el código)
-const LLAVE_HUELLA="8d22474a469d935ee6d5bf267f934390b9a0fb11e22ef22b187beb9f89777148";
+const LLAVE_HUELLA="df3f1816fffe44e5d2a978279a3262509779bc257a6c051c3ff3a01eee5567bf";
 // La vista previa es solo para el admin: anda en el navegador donde se entró con la llave; para el resto, el link abre la página de hoy
 const PREVIA=(()=>{ const f=(new URLSearchParams(location.search).get("previa")||"").trim(); if(!/^\d{4}-\d{2}-\d{2}$/.test(f)) return null;
   try{ if(localStorage.getItem("tapa-llave")!==LLAVE_HUELLA) return null }catch(e){ return null }
