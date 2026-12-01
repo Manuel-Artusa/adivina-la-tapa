@@ -208,7 +208,7 @@ footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .chat-novedad .btn{align-self:flex-start;justify-self:start;font-size:1rem;padding:8px 18px;box-shadow:4px 4px 0 var(--papel)}
 .chat-reglas{background:var(--crema);border:3px solid var(--rojo);box-shadow:4px 4px 0 var(--tinta);padding:8px 12px;display:flex;flex-direction:column;gap:2px;margin-bottom:12px;font-size:.85rem;line-height:1.35}
 .chat-reglas>b{font-family:var(--display);font-weight:400;font-size:1rem;color:var(--rojo)}
-.chat-lista{background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);height:max(300px,min(60vh,560px));overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.chat-lista{background:var(--crema);border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
 .chat-m{display:flex;flex-direction:column;gap:2px;padding:6px 8px;background:#fff;border:2px solid var(--tinta);max-width:92%;align-self:flex-start;overflow-wrap:anywhere}
 .chat-m.mio{align-self:flex-end;background:#fdecc0}
 .chat-m.mod{border-color:var(--rojo);background:#fff0ef}
@@ -222,8 +222,24 @@ footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .chat-m.oculto p{font-style:italic;color:var(--sombra)}
 .chat-form{display:flex;gap:8px;margin-top:12px}
 .chat-form input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:3px solid var(--tinta);background:#fff}
-.chat-pie{font-size:.85rem;margin:8px 0 90px}
-.chat-mod{margin-top:14px;background:var(--crema);border:3px dashed var(--tinta);padding:12px;font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+.chat-pie{font-size:.8rem;margin:0;line-height:1.35}
+.chat-panel{position:fixed;top:0;right:0;bottom:0;width:360px;z-index:40;background:var(--papel);border-left:4px solid var(--tinta);box-shadow:-10px 0 30px rgba(20,18,16,.18);
+  display:flex;flex-direction:column;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));transform:translateX(105%);transition:transform .3s cubic-bezier(.3,.7,.3,1)}
+.chat-panel.abierto{transform:none}
+.chat-panel .chat-reglas{margin:0;box-shadow:3px 3px 0 var(--tinta)}
+.chat-panel .chat-form{margin:0}
+.chat-cab{display:flex;justify-content:space-between;align-items:center}
+.chat-cab b{font-family:var(--display);font-weight:400;font-size:1.35rem}
+.chat-x{background:var(--tinta);color:var(--crema);border:0;width:38px;height:38px;font-size:1.1rem;cursor:pointer;box-shadow:3px 3px 0 var(--rojo)}
+.chat-flota{position:fixed;right:18px;bottom:18px;z-index:35;display:flex;align-items:center;gap:6px;background:var(--rojo);color:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);
+  padding:10px 16px;font:400 1.05rem var(--display);cursor:pointer}
+.chat-flota span{font-size:1rem}
+body.chat-dock{padding-right:364px}
+@media (max-width:1099px){ .chat-panel{width:min(420px,100%)} body.chat-dock{padding-right:0} }
+@media (max-width:640px){ .chat-flota{bottom:calc(96px + env(safe-area-inset-bottom));right:14px;padding:12px 14px} .chat-flota span{display:none} body.chat-tapa{overflow:hidden} }
+.chat-mod{background:var(--crema);border:3px dashed var(--tinta);padding:8px 10px;font-size:.82rem;max-height:30vh;overflow-y:auto}
+.chat-mod summary{font-weight:800;cursor:pointer}
+.chat-mod>div{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .chat-mod .fila-b{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .gri-novedad{background:var(--crema);border:3px solid var(--rojo);box-shadow:4px 4px 0 var(--tinta);padding:12px 14px;margin:0 0 12px;display:flex;flex-direction:column;gap:4px}
 .gri-novedad>b{font-family:var(--display);font-weight:400;font-size:1.1rem;color:var(--rojo)}
@@ -823,6 +839,18 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
 </style>
 </head>
 <body>
+<aside class="chat-panel" id="chat-panel" aria-label="Chat rockero" hidden>
+  <div class="chat-cab"><b>💬 Chat rockero</b><button class="chat-x" type="button" id="chat-cerrar" aria-label="Cerrar el chat">✕</button></div>
+  <div class="chat-reglas"><b>🚫 Prohibido spoilear</b><span>Nada de respuestas de los desafíos del día: tapas, temas, bandas ni pistas. <b>El que spoilea queda baneado.</b> Sin insultos, links ni spam.</span></div>
+  <div class="chat-lista" id="chat-lista" aria-live="polite"><p class="aviso">Cargando…</p></div>
+  <form class="chat-form" id="chat-form" autocomplete="off" hidden>
+    <input id="chat-in" maxlength="300" placeholder="Escribí (sin spoilers)" autocomplete="off">
+    <button class="btn" type="submit">Enviar</button>
+  </form>
+  <p class="chat-pie" id="chat-pie"></p>
+  <details class="chat-mod" id="chat-mod" hidden></details>
+</aside>
+<button class="chat-flota" id="chat-flota" type="button" aria-label="Abrir el chat" hidden>💬<span>Chat</span></button>
 <div class="wrap" id="wrap">
   <header>
     <h1><button type="button" class="logo" id="logo" aria-label="Ir al inicio">Juegos<br><span>Rock</span></button></h1>
@@ -1209,19 +1237,6 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
     <div class="aho-teclado" id="aho-teclado" role="group" aria-label="Letras"></div>
     <div class="con-msg" id="aho-msg" aria-live="polite"></div>
     <div class="fila"><button class="btn" id="aho-sig" type="button" hidden>Siguiente</button></div>
-  </section>
-
-  <section id="v-chat" class="sub" hidden>
-    <button class="link volver" type="button">← Inicio</button>
-    <h2>Chat rockero</h2>
-    <div class="chat-reglas"><b>🚫 Prohibido spoilear</b><span>No escribas respuestas de los desafíos del día: tapas, temas, bandas ni pistas. <b>El que spoilea queda baneado del chat.</b> Tampoco se permiten insultos, links ni spam.</span></div>
-    <div class="chat-lista" id="chat-lista" aria-live="polite"><p class="aviso">Cargando…</p></div>
-    <form class="chat-form" id="chat-form" autocomplete="off" hidden>
-      <input id="chat-in" maxlength="300" placeholder="Escribí un mensaje (sin spoilers)" autocomplete="off">
-      <button class="btn" type="submit">Enviar</button>
-    </form>
-    <p class="chat-pie" id="chat-pie"></p>
-    <div class="chat-mod" id="chat-mod" hidden></div>
   </section>
 
   <section id="v-yo" class="sub" hidden>
@@ -6306,7 +6321,7 @@ function seoAplicar(v){
 addEventListener("popstate",()=>irA(vistaDeRuta(location.pathname),"pop"));
 
 const SUBJUEGOS={ahorcado:"v-ahorcado",impostor:"v-imp",conexiones:"v-con",tema:"v-tema",antes:"v-antes",orden:"v-orden",abre:"v-abre",banda:"v-banda",grilla:"v-grilla",armar:"v-armar",letra:"v-letra",bingo:"v-bingo",pato:"v-pato",piojos:"v-piojos"};
-const VISTAS=["v-juego","v-fin","v-top","v-hub","v-yo","v-chat","v-cont","v-marcar","v-frases","v-cpiojos",...Object.values(SUBJUEGOS)];
+const VISTAS=["v-juego","v-fin","v-top","v-hub","v-yo","v-cont","v-marcar","v-frases","v-cpiojos",...Object.values(SUBJUEGOS)];
 // Páginas internas (contenido para redes, marcar tapas, cargar frases): solo se abren en el navegador donde el dueño
 // entró una vez con su link secreto (?llave=...). En el código solo está la huella (SHA-256) de la llave, no la llave.
 const INTERNAS=["contenido","marcar","frases","cpiojos"];
@@ -6326,7 +6341,7 @@ function irA(v,como){
     v="inicio"; como="inicial"; // sin llave, se va al inicio (y la dirección también)
   }
   if(v==="pato"&&!PATO_ON){ v="inicio"; como="inicial" }
-  if(v==="chat"&&!chatAbierto()){ v="inicio"; como="inicial" }
+  let abrirChat=false; if(v==="chat"){ abrirChat=chatAbierto(); v="inicio"; if(!abrirChat) como="inicial" } // el chat es un panel al costado: /chat/ abre el inicio con el chat abierto
   if(v==="piojos"&&!PIOJOS_ON){ v="inicio"; como="inicial" } // aparece con 20 frases cargadas // el juego entra el 4/11: antes, su dirección lleva al inicio
   if(TODO_ROCK&&v==="diario") v="normal";
   if(TODO_ROCK&&(v==="top"||v==="yo")){ location.href=conPrevia(RUTAS[v]); return }
@@ -6363,10 +6378,9 @@ function irA(v,como){
     if(v==="banda"){ modoInicial("banda"); (BAN.obj&&BAN.modo===MODO.banda&&BAN.dia===diaSel())?banPintar():banIniciar() }
     return;
   }
-  if(v==="inicio"){ $("v-hub").hidden=false; window.scrollTo(0,0); hubMarcar(); chatHay().then(ok=>{ $("b-chat").hidden=!ok||TODO_ROCK; $("chat-novedad").hidden=!ok||TODO_ROCK||hoyAR()>="2026-12-09" }); return }
+  if(v==="inicio"){ $("v-hub").hidden=false; window.scrollTo(0,0); hubMarcar(); chatHay().then(ok=>{ $("b-chat").hidden=!ok||TODO_ROCK; $("chat-novedad").hidden=!ok||TODO_ROCK||hoyAR()>="2026-12-09"; if(ok&&abrirChat&&!TODO_ROCK) chatPanel(true) }); return }
   if(v==="top"){ $("v-top").hidden=false; if(G) actualizar(); cargarTop(); return }
   if(v==="yo"){ $("v-yo").hidden=false; window.scrollTo(0,0); yoPintar(); return }
-  if(v==="chat"){ $("v-chat").hidden=false; window.scrollTo(0,0); chatAbrir(); return }
   if(v==="marcar"){ $("v-marcar").hidden=false; window.scrollTo(0,0); marIniciar(); return }
   if(v==="contenido"){ $("v-cont").hidden=false; window.scrollTo(0,0); contIniciar(); return }
   if(v==="frases"){ $("v-frases").hidden=false; window.scrollTo(0,0); fraIniciar(); return }
@@ -6404,12 +6418,30 @@ async function chatHay(){ // ¿ya está creada la tabla en Supabase? (si no, el 
 async function chatRpc(f,cuerpo={}){ const t=await cuentaToken(); if(!t) throw new Error("sesion");
   const r=await fetch(`${SUPA_URL}/rest/v1/rpc/${f}`,{method:"POST",headers:{...supaHeaders,Authorization:`Bearer ${t}`},body:JSON.stringify(cuerpo)});
   if(!r.ok) throw new Error((await r.json().catch(()=>({}))).message||"error"); const x=await r.text(); return x?JSON.parse(x):null }
+// En la compu (pantalla ancha) el chat queda fijo a la derecha mientras jugás (se puede cerrar y se recuerda);
+// en el celu hay un botón flotante 💬 que lo abre deslizándose desde la derecha
+const chatAncho=()=>matchMedia("(min-width:1100px)").matches;
+const chatPanelAbierto=()=>$("chat-panel").classList.contains("abierto");
+function chatPanel(abrir,recordar=true){
+  const p=$("chat-panel");
+  if(abrir){ if(chatPanelAbierto()) return; p.hidden=false; void p.offsetWidth; p.classList.add("abierto"); $("chat-flota").hidden=true;
+    document.body.classList.toggle("chat-dock",chatAncho()); document.body.classList.toggle("chat-tapa",!chatAncho()); chatAbrir() }
+  else { p.classList.remove("abierto"); document.body.classList.remove("chat-dock","chat-tapa"); clearInterval(CHAT.timer); $("chat-flota").hidden=false;
+    setTimeout(()=>{ if(!chatPanelAbierto()) p.hidden=true },320) }
+  if(recordar&&chatAncho()) try{ localStorage.setItem("jr-chat-cerrado",abrir?"":"1") }catch(e){}
+}
+$("chat-cerrar").onclick=()=>chatPanel(false);
+$("chat-flota").onclick=()=>chatPanel(true);
+addEventListener("resize",()=>{ if(chatPanelAbierto()){ document.body.classList.toggle("chat-dock",chatAncho()); document.body.classList.toggle("chat-tapa",!chatAncho()) } });
+// al cargar: si el chat ya está activo, aparece el botón; en la compu se abre solo (salvo que lo hayan cerrado)
+setTimeout(()=>chatHay().then(ok=>{ if(!ok||TODO_ROCK) return; if(!chatPanelAbierto()) $("chat-flota").hidden=false;
+  let cerrado=false; try{ cerrado=!!localStorage.getItem("jr-chat-cerrado") }catch(e){} if(chatAncho()&&!cerrado) chatPanel(true,false) }),1200);
 async function chatAbrir(){
   if(!await chatHay()){ $("chat-lista").innerHTML=`<p class="aviso">El chat todavía no está activado.</p>`; $("chat-form").hidden=true; return }
   CHAT.msgs=[]; CHAT.ult=0; CHAT.todo=0; $("chat-lista").innerHTML=`<p class="aviso">Cargando…</p>`;
   if(cuentaSesion()) try{ CHAT.yo=await chatRpc("chat_yo")||CHAT.yo }catch(e){}
   chatPie(); await chatTraer(true); chatModPintar();
-  clearInterval(CHAT.timer); CHAT.timer=setInterval(()=>{ if(vista!=="chat"){ clearInterval(CHAT.timer); return } if(!document.hidden) chatTraer() },4000);
+  clearInterval(CHAT.timer); CHAT.timer=setInterval(()=>{ if(!chatPanelAbierto()){ clearInterval(CHAT.timer); return } if(!document.hidden) chatTraer() },5000);
 }
 async function chatTraer(todo){
   // cada 30 s se trae todo de nuevo (así desaparecen los borrados); si no, solo lo nuevo
@@ -6462,8 +6494,8 @@ async function chatAccion(a,id){
 async function chatModPintar(){
   const el=$("chat-mod"); if(!CHAT.yo.mod){ el.hidden=true; return }
   let l=[]; try{ l=await chatRpc("chat_baneados_lista")||[] }catch(e){}
-  el.hidden=false; el.innerHTML=`<b>Moderación</b><span>Sos moderador: podés borrar cualquier mensaje y banear. Los mensajes con ⚑ fueron reportados (con 3 reportes se ocultan para el resto).</span>`+
-    (l.length?`<b>Baneados (${l.length})</b>`+l.map(b=>`<div class="fila-b"><span>${esc(b.nombre||"?")} · ${esc(b.motivo||"")} · ${chatDiaTxt(b.creado)||"hoy "}${chatHora(b.creado)}</span><button class="link" type="button" data-u="${esc(b.user_id)}">Desbanear</button></div>`).join(""):`<span>No hay nadie baneado.</span>`);
+  const abierto=el.open; el.hidden=false; el.innerHTML=`<summary>🛡️ Moderación · ${l.length} baneado${l.length===1?"":"s"}</summary><div><span>Podés borrar cualquier mensaje y banear. Los mensajes con ⚑ fueron reportados (con 3 reportes se ocultan para el resto).</span>`+
+    (l.length?l.map(b=>`<div class="fila-b"><span>${esc(b.nombre||"?")} · ${esc(b.motivo||"")} · ${chatDiaTxt(b.creado)||"hoy "}${chatHora(b.creado)}</span><button class="link" type="button" data-u="${esc(b.user_id)}">Desbanear</button></div>`).join(""):`<span>No hay nadie baneado.</span>`)+`</div>`; el.open=abierto;
   el.querySelectorAll("[data-u]").forEach(b=>b.onclick=async()=>{ if(!confirm("¿Desbanear?")) return; try{ await chatRpc("chat_desbanear",{u:b.dataset.u}); chatModPintar() }catch(e){ alert("No se pudo.") } });
 }
 
