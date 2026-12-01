@@ -236,9 +236,12 @@ footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .chat-flota span{font-size:1rem}
 .chat-panel{width:min(420px,100%)}
 /* pantalla ancha: el chat es una columna más, al lado de los juegos (tarjeta como las demás, fija mientras bajás) */
-.chat-panel.dock{width:380px;top:20px;bottom:auto;right:auto;height:min(780px,calc(100vh - 40px));border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);
+.chat-panel.dock{top:120px;bottom:auto;right:auto;height:min(940px,calc(100vh - 140px));border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);
   background:var(--crema);transform:none;transition:none;padding:12px 14px}
 .chat-panel.dock .chat-lista{background:#fffaf0}
+.chat-panel.dock .chat-m p{font-size:1.05rem}
+.chat-panel.dock .chat-reglas{font-size:.9rem}
+.chat-panel.dock .chat-form input{font-size:1rem}
 @media (max-width:640px){ .chat-flota{bottom:calc(96px + env(safe-area-inset-bottom));right:14px;padding:12px 14px} .chat-flota span{display:none} body.chat-tapa{overflow:hidden} }
 .chat-mod{background:var(--crema);border:3px dashed var(--tinta);padding:8px 10px;font-size:.82rem;max-height:30vh;overflow-y:auto}
 .chat-mod summary{font-weight:800;cursor:pointer}
@@ -6424,18 +6427,19 @@ async function chatRpc(f,cuerpo={}){ const t=await cuentaToken(); if(!t) throw n
 // En la compu (pantalla ancha) el chat queda fijo a la derecha mientras jugás (se puede cerrar y se recuerda);
 // en el celu hay un botón flotante 💬 que lo abre deslizándose desde la derecha
 // ¿entra el chat al lado del contenido? (columna de 380 px + separación, sin achicar la página)
-const CHAT_COL=380, CHAT_SEP=28;
+const CHAT_COL_MIN=380, CHAT_COL_MAX=480, CHAT_SEP=32;
 const chatWrapAncho=()=>Math.min(parseFloat(getComputedStyle($("wrap")).maxWidth)||560,innerWidth);
-const chatAncho=()=>innerWidth>=chatWrapAncho()+CHAT_SEP+CHAT_COL+40;
+const chatCol=()=>Math.min(CHAT_COL_MAX,innerWidth-chatWrapAncho()-CHAT_SEP-40); // lo más grande que entre
+const chatAncho=()=>chatCol()>=CHAT_COL_MIN;
 const chatPanelAbierto=()=>$("chat-panel").classList.contains("abierto");
 // ubica la columna: la página y el chat quedan centrados juntos
 function chatUbicar(){
   const p=$("chat-panel"), w=$("wrap"); if(!p) return;
   if(!chatPanelAbierto()||!chatAncho()){
     if(chatPanelAbierto()&&p.classList.contains("dock")){ chatPanel(false,false); return } // ya no entra al costado: queda el botón
-    p.classList.remove("dock"); p.style.left=""; w.style.marginLeft=w.style.marginRight=""; document.body.classList.remove("chat-dock"); return }
-  const ww=chatWrapAncho(), x=Math.max(16,(innerWidth-(ww+CHAT_SEP+CHAT_COL))/2);
-  w.style.marginLeft=x+"px"; w.style.marginRight="0"; p.style.left=(x+ww+CHAT_SEP)+"px"; p.classList.add("dock"); document.body.classList.add("chat-dock");
+    p.classList.remove("dock"); p.style.left=p.style.width=""; w.style.marginLeft=w.style.marginRight=""; document.body.classList.remove("chat-dock"); return }
+  const ww=chatWrapAncho(), col=chatCol(), x=Math.max(16,(innerWidth-(ww+CHAT_SEP+col))/2);
+  w.style.marginLeft=x+"px"; w.style.marginRight="0"; p.style.left=(x+ww+CHAT_SEP)+"px"; p.style.width=col+"px"; p.classList.add("dock"); document.body.classList.add("chat-dock");
 }
 function chatPanel(abrir,recordar=true){
   const p=$("chat-panel");
