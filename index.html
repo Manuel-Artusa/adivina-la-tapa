@@ -2278,11 +2278,15 @@ async function cuentaSincronizar(){
     const r=await fetch(`${SUPA_URL}/rest/v1/cuentas?user_id=eq.${x.user_id}&select=datos`,{headers:{...supaHeaders,Authorization:`Bearer ${t}`},cache:"no-store"});
     if(!r.ok) return;
     const fila=(await r.json())[0], local=cuentaDatosLocales(), junto=cuentaJuntar(local,fila&&fila.datos);
+    // si cambió el nombre acá, gana el nuevo (si no, la cuenta lo volvía al de antes)
+    let nombreNuevo=false; try{ nombreNuevo=!!localStorage.getItem("jr-nombre-nuevo") }catch(e){}
+    if(nombreNuevo&&local["tapa-nombre"]) junto["tapa-nombre"]=local["tapa-nombre"];
     let cambio=false;
     for(const [k,v] of Object.entries(junto)) if(local[k]!==v){ try{ localStorage.setItem(k,v); cambio=true }catch(e){} }
     const nube=fila&&fila.datos||{}, hayQueSubir=Object.keys(junto).some(k=>nube[k]!==junto[k]);
     if(hayQueSubir) await fetch(`${SUPA_URL}/rest/v1/cuentas`,{method:"POST",headers:{...supaHeaders,Authorization:`Bearer ${t}`,Prefer:"resolution=merge-duplicates,return=minimal"},
-      body:JSON.stringify({user_id:x.user_id,datos:junto,actualizado:new Date().toISOString()})});
+      body:JSON.stringify({user_id:x.user_id,datos:junto,actualizado:new Date().toISOString()})}).then(r=>{ if(r.ok&&nombreNuevo) try{ localStorage.removeItem("jr-nombre-nuevo") }catch(e){} });
+    else if(nombreNuevo) try{ localStorage.removeItem("jr-nombre-nuevo") }catch(e){}
     if(cambio) cuentaRepintar();
   }catch(e){}
 }
@@ -2359,7 +2363,8 @@ $("f-bienv").onsubmit=e=>{
   e.preventDefault();
   const n=$("in-bienv").value.trim().replace(/\s+/g," ").slice(0,20);
   if(n.length<2){$("bv-err").textContent="Poné al menos 2 letras.";return}
-  ls.set("tapa-nombre",n); $("bienvenida").hidden=true; mostrarQuien();
+  const antes=ls.get("tapa-nombre"); ls.set("tapa-nombre",n); $("bienvenida").hidden=true; mostrarQuien();
+  if(antes!==n&&cuentaSesion()){ try{ localStorage.setItem("jr-nombre-nuevo","1") }catch(e){} if(cuentaEstado.listo) cuentaSubir() } // que la cuenta guarde el nombre nuevo
   if(G&&G.terminado&&$("v-fin")&&!$("v-fin").hidden) mostrarFin();
   const f=trasNombre; trasNombre=null; if(f) f();
 };
