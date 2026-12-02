@@ -210,10 +210,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--rojo);outline-o
 footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .seguinos{margin-top:22px;background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .seguinos>b{font-family:var(--display);font-weight:400;font-size:1.5rem;line-height:1}
-.aviso-caja{background:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-.aviso-caja span{flex:1 1 240px;font-size:.92rem}
-.aviso-caja .btn{font-size:.95rem;padding:8px 14px}
-.comp-panel .aviso-mini{font-size:.85rem;font-weight:800}
 .torneo-hub{background:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);padding:10px 14px;margin-bottom:4px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 .torneo-hub>b{font-family:var(--display);font-weight:400;font-size:1.1rem}
 .torneo-hub span{font-size:.92rem;flex:1 1 260px}
@@ -1280,7 +1276,6 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
       <div><b id="yo-hoy-pts">0</b><span>puntos hoy</span></div>
       <div><b id="yo-total">0</b><span>puntos en total</span></div>
     </div>
-    <div class="aviso-caja" id="aviso-yo" hidden></div>
     <h3 class="yo-tit">Últimas 4 semanas</h3>
     <div class="cal" id="yo-cal" aria-label="Desafíos jugados por día"></div>
     <div class="cal-ref"><span>Menos</span><i style="opacity:.15"></i><i style="opacity:.4"></i><i style="opacity:.7"></i><i></i><span id="cal-max">Todos</span></div>
@@ -2502,47 +2497,11 @@ async function topGeneral(rango,todos=false){
   const lista=[...suma].sort((a,b)=>b[1]-a[1]).map(([q,p])=>({...nombres.get(q),puntos:p}));
   return todos?lista:lista.slice(0,20);
 }
-// ---- Avisos diarios (notificación "Ya están los desafíos de hoy") ----
-// La suscripción se guarda en Supabase (push_alta / push_baja); la manda la tarea "Avisos diarios" (redes/avisar.mjs) a las 9:07.
-// En iPhone solo funciona con la página agregada a la pantalla de inicio.
-const AVISO={pub:null};
-const avisoSoportado=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&window.isSecureContext;
-const avisoIOSsinInstalar=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);
-async function avisoClave(){
-  if(AVISO.pub!==null) return AVISO.pub; if(!TOP_ON) return AVISO.pub="";
-  try{ const r=await fetch(`${SUPA_URL}/rest/v1/rpc/aviso_clave_publica`,{method:"POST",headers:supaHeaders,body:"{}"}); AVISO.pub=r.ok?((await r.json())||""):"" }catch(e){ AVISO.pub="" }
-  return AVISO.pub;
-}
-async function avisoEstado(){
-  if(avisoIOSsinInstalar()&&TOP_ON) return (await avisoClave())?"ios":"no";
-  if(!avisoSoportado()||!await avisoClave()) return "no";
-  if(Notification.permission==="denied") return "bloqueado";
-  try{ const reg=await navigator.serviceWorker.getRegistration("/"), sub=reg&&await reg.pushManager.getSubscription(); return sub?"activo":"inactivo" }catch(e){ return "inactivo" }
-}
-const b64u=s=>{ const p="=".repeat((4-s.length%4)%4), b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(b,c=>c.charCodeAt(0)) };
-async function avisoActivar(){
-  const pub=await avisoClave(); if(!pub) return false;
-  if(await Notification.requestPermission()!=="granted") return false;
-  const reg=await navigator.serviceWorker.ready;
-  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(pub)});
-  const j=sub.toJSON(), r=await fetch(`${SUPA_URL}/rest/v1/rpc/push_alta`,{method:"POST",headers:supaHeaders,body:JSON.stringify({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth})});
-  if(!r.ok) throw new Error(r.status); contar("aviso-alta"); return true;
-}
-async function avisoDesactivar(){
+// Los avisos diarios se sacaron (2/12): si este navegador los había activado, se borra la suscripción
+setTimeout(async()=>{ try{ if(!("serviceWorker" in navigator)||!("PushManager" in window)) return;
   const reg=await navigator.serviceWorker.getRegistration("/"), sub=reg&&await reg.pushManager.getSubscription(); if(!sub) return;
-  try{ await fetch(`${SUPA_URL}/rest/v1/rpc/push_baja`,{method:"POST",headers:supaHeaders,body:JSON.stringify({endpoint:sub.endpoint})}) }catch(e){}
-  await sub.unsubscribe(); contar("aviso-baja");
-}
-async function avisoPintar(el){
-  if(!el) return; const e=await avisoEstado();
-  if(e==="no"){ el.hidden=true; return }
-  el.hidden=false;
-  if(e==="ios"){ el.innerHTML=`<span>🔔 <b>Avisos diarios:</b> en iPhone, primero agregá la página a la pantalla de inicio (<b>Compartir → Agregar a inicio</b>) y abrila desde ahí.</span>`; return }
-  if(e==="bloqueado"){ el.innerHTML=`<span>🔔 <b>Avisos diarios:</b> los bloqueaste en este navegador. Para activarlos, permití las notificaciones de juegosrock.com.ar en la configuración del navegador.</span>`; return }
-  const on=e==="activo";
-  el.innerHTML=`<span>🔔 <b>Avisos diarios:</b> ${on?"activados. Te avisamos cada mañana cuando salen los desafíos.":"te avisamos cada mañana cuando salen los desafíos del día, así no se te corta la racha."}</span><button class="btn ${on?"sec":""}" type="button">${on?"Desactivar":"Activar avisos"}</button>`;
-  const b=el.querySelector("button"); b.onclick=async()=>{ b.disabled=true; try{ on?await avisoDesactivar():await avisoActivar() }catch(er){ alert("No se pudieron "+(on?"desactivar":"activar")+" los avisos. Probá de nuevo.") } avisoPintar(el) };
-}
+  if(TOP_ON) await fetch(`${SUPA_URL}/rest/v1/rpc/push_baja`,{method:"POST",headers:supaHeaders,body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});
+  await sub.unsubscribe() }catch(e){} },4000);
 
 // Arriba del Top: cómo vas en el torneo de la semana
 let torneoCarga=0;
@@ -6788,8 +6747,6 @@ function compPanel(j,el,p){
   d.innerHTML=`<b>Desafiá a tus amigos</b><div class="fila"><a class="btn wa" target="_blank" rel="noopener">WhatsApp</a><button class="btn sec" type="button" data-c="img">Imagen para historias</button><button class="btn sec" type="button" data-c="txt">Copiar</button></div><small>Mañana hay un desafío nuevo.</small>`;
   const wa=d.querySelector(".wa"); wa.href="https://api.whatsapp.com/send?text="+encodeURIComponent(txt); // wa.me rompe los emojis al redirigir wa.onclick=()=>contar("compartir-wa-"+j);
   d.querySelector('[data-c="img"]').onclick=e=>compCompartirImagen(j,p,e.currentTarget);
-  avisoEstado().then(est=>{ if(est!=="inactivo"||!d.isConnected) return; const b=document.createElement("button"); b.type="button"; b.className="link aviso-mini"; b.textContent="🔔 Avisame cuando salgan los de mañana";
-    b.onclick=async()=>{ b.disabled=true; try{ b.textContent=await avisoActivar()?"🔔 ¡Listo! Te avisamos cada mañana":"No se activaron los avisos" }catch(er){ b.textContent="No se pudieron activar" } }; d.appendChild(b) });
   d.querySelector('[data-c="txt"]').onclick=async e=>{ const b=e.currentTarget; try{ await navigator.clipboard.writeText(txt); b.textContent="¡Copiado!" }catch(er){ b.textContent="No se pudo copiar" } setTimeout(()=>b.textContent="Copiar",2000) };
   ancla.after(d);
 }
@@ -6872,7 +6829,7 @@ const NOMBRES={diario:"Tapa del día",tema:"Tema del día",banda:"La banda del d
 function yoPintar(){
   cuentaPintar();
   const r=rachas(), hoy=hoyAR();
-  $("yo-racha").textContent=r.actual; $("yo-mejor").textContent=r.mejor; $("yo-dias").textContent=r.dias; avisoPintar($("aviso-yo"));
+  $("yo-racha").textContent=r.actual; $("yo-mejor").textContent=r.mejor; $("yo-dias").textContent=r.dias;
   // puntos: la suma de los desafíos de cada día (como en el ranking del día)
   const suma=d=>Object.values(r.h[d]||{}).reduce((a,b)=>a+(+b||0),0);
   let rec=0, recDia=null, total=0; for(const d of Object.keys(r.h)){ const p=suma(d); total+=p; if(p>rec){ rec=p; recDia=d } }
