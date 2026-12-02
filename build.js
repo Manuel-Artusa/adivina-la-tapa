@@ -73,7 +73,7 @@ function bloque(id) {
   let h = `<h2>${esc(P.h)}</h2>` + (P.texto || []).map(t => `<p>${esc(t)}</p>`).join("");
   if (P.faq) h += `<h3>Preguntas frecuentes</h3>` + P.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
   h += `<h3>Todos los juegos</h3><nav aria-label="Juegos">` +
-    Object.entries(seo).filter(([k]) => !seo[k].noindex).map(([k, p]) => `<a href="${p.ruta}" data-ir="${k}">${k === "inicio" ? "Inicio" : esc(p.h.split(":")[0])}</a>`).join("") + `</nav>`;
+    Object.entries(seo).filter(([k]) => !seo[k].noindex).map(([k, p]) => `<a href="${p.ruta}" data-ir="${k}">${k === "inicio" ? "Inicio" : esc(p.h.split(":")[0])}</a>`).join("") + `<a href="/bandas/">Discografías por banda</a></nav>`;
   return h;
 }
 
@@ -123,9 +123,14 @@ for (const [id, P] of Object.entries(seo)) {
   fs.writeFileSync(path.join(dir, "index.html"), html);
 }
 
+// Páginas por banda (/banda/<nombre>/) y el índice /bandas/: discografía, tapas, temas y un minijuego (ver bandas.js)
+let paginasBandas = [];
+try { paginasBandas = require("./bandas.js")({ base, sitio, hoy, goat }) } catch (e) { console.warn("Aviso: no se pudieron armar las páginas de bandas:", e.message) }
+
 // Mapa del sitio y reglas para buscadores
 const urls = Object.values(seo).filter(p => !p.noindex).map(p =>
-  `  <url><loc>${sitio}${p.ruta}</loc><lastmod>${hoy}</lastmod><changefreq>daily</changefreq><priority>${p.ruta === "/" ? "1.0" : "0.8"}</priority></url>`);
+  `  <url><loc>${sitio}${p.ruta}</loc><lastmod>${hoy}</lastmod><changefreq>daily</changefreq><priority>${p.ruta === "/" ? "1.0" : "0.8"}</priority></url>`)
+  .concat(paginasBandas.map(b => `  <url><loc>${b.url}</loc><lastmod>${hoy}</lastmod><changefreq>weekly</changefreq><priority>${b.prioridad}</priority></url>`));
 fs.writeFileSync("public/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`);
 fs.writeFileSync("public/robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${sitio}/sitemap.xml\n`);
 
@@ -169,7 +174,7 @@ if (fs.existsSync("paginas")) for (const f of fs.readdirSync("paginas").filter(f
 }
 
 console.log([
-  `Listo: ${Object.keys(seo).length} páginas + sitemap.xml + robots.txt`,
+  `Listo: ${Object.keys(seo).length} páginas + ${paginasBandas.length} de bandas + sitemap.xml + robots.txt`,
   url && key ? "top activado" : "sin top",
   sitio ? "SITE_URL " + sitio : "sin SITE_URL",
   goat ? "contador de visitas activado" : "sin contador",
