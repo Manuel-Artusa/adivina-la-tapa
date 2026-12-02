@@ -73,7 +73,7 @@ function bloque(id) {
   let h = `<h2>${esc(P.h)}</h2>` + (P.texto || []).map(t => `<p>${esc(t)}</p>`).join("");
   if (P.faq) h += `<h3>Preguntas frecuentes</h3>` + P.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
   h += `<h3>Todos los juegos</h3><nav aria-label="Juegos">` +
-    Object.entries(seo).filter(([k]) => !seo[k].noindex).map(([k, p]) => `<a href="${p.ruta}" data-ir="${k}">${k === "inicio" ? "Inicio" : esc(p.h.split(":")[0])}</a>`).join("") + `<a href="/bandas/">Discografías por banda</a></nav>`;
+    Object.entries(seo).filter(([k]) => !seo[k].noindex).map(([k, p]) => `<a href="${p.ruta}" data-ir="${k}">${k === "inicio" ? "Inicio" : esc(p.h.split(":")[0])}</a>`).join("") + `</nav>`;
   return h;
 }
 
