@@ -83,7 +83,9 @@ h2{font:400 1.5rem/1.1 var(--display);margin:0 0 12px}
 .disco details{margin:0 10px 10px;font-size:.85rem}.disco summary{cursor:pointer;font-weight:600}.disco ol{margin:6px 0 0;padding-left:20px}
 .juego{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:18px;align-items:start}
 .juego .tapa{width:100%;aspect-ratio:1;border:3px solid var(--tinta);overflow:hidden;background:#222}
-.juego .tapa img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .5s}
+.juego .tapa img{width:100%;height:100%;object-fit:cover;display:block;filter:blur(18px);transform:scale(1.08);opacity:0}
+.juego .tapa img.lista{opacity:1}
+.juego .tapa img.ver{filter:none;transform:none;transition:filter .5s,transform .5s}
 .ops{display:grid;gap:8px}.ops button{font:600 1rem var(--body);text-align:left;padding:10px 12px;background:#fff;border:3px solid var(--tinta);box-shadow:3px 3px 0 var(--tinta);cursor:pointer;color:var(--tinta)}
 .ops button.bien{background:#cfe9d4;border-color:var(--ok)}.ops button.mal{background:#f8d0d0;border-color:var(--rojo)}
 .marcador{font:500 .85rem var(--mono);margin:0 0 8px}.msg{font-weight:800;min-height:1.4em;margin:8px 0}
@@ -125,10 +127,10 @@ footer{font-size:.8rem;color:var(--sombra);text-align:center}
 <div><p class="marcador" id="j-marcador">Aciertos: 0 de 0</p><div class="ops" id="j-ops"></div><p class="msg" id="j-msg" aria-live="polite"></p><button class="btn" id="j-sig" type="button" hidden>Otra tapa</button></div></div></section>
 <script>(function(){const D=${json(ds.map(d => [d.disco, d.anio, d.tapa]))};let ok=0,tot=0,ult=-1;const $=i=>document.getElementById(i);
 const mez=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function nueva(){let i;do{i=Math.random()*D.length|0}while(D.length>1&&i===ult);ult=i;const d=D[i],img=$("j-img");img.style.filter="blur(16px)";img.src=d[2];
+function nueva(){let i;do{i=Math.random()*D.length|0}while(D.length>1&&i===ult);ult=i;const d=D[i],img=$("j-img");img.className="";img.onload=()=>img.classList.add("lista");img.src=d[2];if(img.complete&&img.naturalWidth)img.classList.add("lista");
 const ops=mez([d,...mez(D.filter(x=>x!==d)).slice(0,3)]);$("j-msg").textContent="";$("j-sig").hidden=true;
 $("j-ops").innerHTML="";ops.forEach(o=>{const b=document.createElement("button");b.type="button";b.textContent=o[0];b.onclick=()=>{tot++;const bien=o===d;if(bien)ok++;
-[...$("j-ops").children].forEach((x,k)=>{x.disabled=true;if(ops[k]===d)x.className="bien";else if(x===b)x.className="mal"});img.style.filter="none";
+[...$("j-ops").children].forEach((x,k)=>{x.disabled=true;if(ops[k]===d)x.className="bien";else if(x===b)x.className="mal"});img.classList.add("ver");
 $("j-msg").textContent=bien?"¡Bien! Es «"+d[0]+"» ("+d[1]+").":"Era «"+d[0]+"» ("+d[1]+").";$("j-marcador").textContent="Aciertos: "+ok+" de "+tot;$("j-sig").hidden=false};$("j-ops").appendChild(b)})}
 $("j-sig").onclick=nueva;nueva()})();</script>` : "";
     const html = head(titulo, desc, url, ds[ds.length - 1].tapa, `\n<script type="application/ld+json">${json(ld[0])}</script>\n<script type="application/ld+json">${json(ld[1])}</script>`) + `
