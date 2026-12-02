@@ -170,3 +170,28 @@ grant execute on function chat_banear(bigint, text), chat_baneados_lista(), chat
 
 -- Moderador: correr UNA vez a mano en el editor SQL de Supabase, con tu mail de Google (no lo dejes escrito acá):
 --   insert into chat_moderadores select id from auth.users where email = 'TU_MAIL' on conflict do nothing;
+
+
+-- ===== Avisos diarios (notificaciones del celu / la compu) =====
+-- Cada navegador que acepta los avisos guarda acá su "dirección" de notificaciones (no tiene nombre ni mail).
+-- La tarea "Avisos diarios" (GitHub Actions) manda uno por día y borra las direcciones que ya no existen.
+-- Las claves de envío (VAPID) las genera esa tarea la primera vez y quedan en avisos_config (solo la tarea las lee;
+-- la página puede pedir la pública, que no es secreta).
+create table if not exists push_suscripciones (
+  endpoint text primary key check (char_length(endpoint) between 20 and 1000 and endpoint like 'https://%'),
+  p256dh text not null check (char_length(p256dh) between 20 and 200),
+  auth text not null check (char_length(auth) between 8 and 100),
+  creado timestamptz not null default now()
+);
+create table if not exists avisos_config (clave text primary key, valor text not null);
+alter table push_suscripciones enable row level security;
+alter table avisos_config enable row level security; -- sin políticas: solo la clave de servicio
+revoke all on push_suscripciones from anon, authenticated;
+create or replace function push_alta(endpoint text, p256dh text, auth text) returns void language sql security definer set search_path = public as $$
+  insert into push_suscripciones (endpoint, p256dh, auth) values (endpoint, p256dh, auth)
+  on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth $$;
+create or replace function push_baja(endpoint text) returns void language sql security definer set search_path = public as $$
+  delete from push_suscripciones where push_suscripciones.endpoint = push_baja.endpoint $$;
+create or replace function aviso_clave_publica() returns text language sql stable security definer set search_path = public as $$
+  select valor from avisos_config where clave = 'vapid_publica' $$;
+grant execute on function push_alta(text, text, text), push_baja(text), aviso_clave_publica() to anon, authenticated;
