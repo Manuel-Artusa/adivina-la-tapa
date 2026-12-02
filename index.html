@@ -677,6 +677,7 @@ body.mar-abierto{overflow:hidden}
 .comp-panel .fila{gap:8px}
 .comp-panel .btn{font-size:.95rem;padding:8px 14px;text-decoration:none}
 .comp-panel .btn.wa{background:#1f9d55}
+#b-resumen.completo{background:var(--ok);animation:globoLate 1.6s ease-in-out infinite}
 .comp-panel small{font-size:.75rem;color:var(--sombra)}
 
 /* ---- Movimiento y toques de diseño: todo suma encima del afiche, sin cambiar los juegos ---- */
@@ -6573,7 +6574,9 @@ function hubMarcar(){
   else cabecera("Hoy",`${n}/${DIARIOS.length}`,"Racha",r.actual);
   $("t-yo-racha").textContent=r.actual?`🔥 ${r.actual} día${r.actual===1?"":"s"}`:"racha";
   $("b-resumen").disabled=!n;
-  $("b-resumen").textContent=pasado?`Compartir el #${nDia()}`:"Compartir mi día";
+  const completo=!pasado&&n===DIARIOS.length;
+  $("b-resumen").textContent=pasado?`Compartir el #${nDia()}`:completo?"🏆 ¡Día completo! Compartilo":"Compartir mi día";
+  $("b-resumen").classList.toggle("completo",completo);
   hubDias();
   hubTop1();
 }
@@ -6720,14 +6723,43 @@ function resumenTexto(){
   const r=rachas(), extra=!esPasado()&&r.actual>=2?`\n🔥 ${r.actual} días seguidos`:"";
   return `Juegos Rock #${numDiario(dia)} — ${total}/${DIARIOS.length*100}${extra}\n${filas.join("\n")}\n${location.origin}/${marcaLink("resumen")}`;
 }
-$("b-resumen").onclick=async()=>{
-  const txt=resumenTexto(), b=$("b-resumen"), orig=b.textContent;
-  try{
-    if(navigator.share&&matchMedia("(pointer:coarse)").matches){ await navigator.share({text:txt}); return }
-    await navigator.clipboard.writeText(txt); b.textContent="¡Copiado! Pegalo donde quieras";
-  }catch(e){ if(e&&e.name==="AbortError") return; b.textContent="No se pudo copiar" }
-  contar("compartir-dia");
-  setTimeout(()=>b.textContent=orig,2500);
+// imagen del día para historias: total, racha y cada desafío con su barrita
+async function resumenImagen(){
+  try{ await Promise.all([document.fonts.load('150px "Bowlby One"'),document.fonts.load("800 40px Archivo"),document.fonts.load('500 40px "JetBrains Mono"')]) }catch(e){}
+  const dia=diaSel(), [c,x]=lienzo(1080,1920); let total=0, jugados=0;
+  const filas=DIARIOS.map(j=>{ const p=puntos100(j,dia); if(p!=null){ total+=p; jugados++ } return [j,p] });
+  // Instagram tapa ~200 px arriba y abajo en las historias: todo va en la franja del medio
+  texto(x,"JUEGOS",80,300,{s:110,w:900}); texto(x,"ROCK",80,410,{s:110,c:CC.rojo,w:900});
+  etiqueta(x,`MI DÍA · #${numDiario(dia)}`,86,440,34);
+  const r=rachas(); if(!esPasado()&&r.actual>=2) etiqueta(x,`🔥 ${r.actual} DÍAS SEGUIDOS`,560,440,34,CC.rojo,CC.crema);
+  // total grande
+  texto(x,String(total),540,700,{s:200,al:"center",c:CC.rojo,w:900});
+  texto(x,`PUNTOS · ${jugados} DE ${DIARIOS.length} DESAFÍOS`,540,762,{f:FM,peso:"500",s:38,al:"center",w:960});
+  // tarjeta con cada desafío
+  const Y0=795, alto=Math.min(56,Math.floor(720/DIARIOS.length));
+  x.fillStyle=CC.tinta; x.fillRect(84,Y0+14,936,alto*DIARIOS.length+44); x.fillStyle=CC.crema; x.fillRect(70,Y0,936,alto*DIARIOS.length+44);
+  x.lineWidth=8; x.strokeStyle=CC.tinta; x.strokeRect(70,Y0,936,alto*DIARIOS.length+44);
+  filas.forEach(([j,p],i)=>{ const Y=Y0+22+i*alto, m=Y+alto*.72;
+    texto(x,`${EMOJI[j]} ${NOMBRES[j]}`,100,m,{f:FB,peso:"800",s:Math.round(alto*.5),w:470});
+    const v=p==null?-1:Math.round(p/20); for(let k=0;k<5;k++){ x.fillStyle=v<0?"#d9cfb4":k<v?CC.ok:"#3a352c"; x.fillRect(600+k*(alto*.62+8),Y+alto*.18,alto*.62,alto*.62) }
+    texto(x,p==null?"—":String(p),985,m,{f:FM,peso:"500",s:Math.round(alto*.5),al:"right",w:110,c:p==null?CC.sombra:CC.tinta}) });
+  texto(x,"¿Me ganás?",540,1665,{s:80,al:"center",w:900});
+  marca(x,540,1690,42);
+  return c;
+}
+$("b-resumen").onclick=()=>{
+  const prev=$("resumen-panel"); if(prev){ prev.remove(); return }
+  const txt=resumenTexto(), d=document.createElement("div"); d.className="comp-panel"; d.id="resumen-panel";
+  d.innerHTML=`<b>Compartí tu día</b><div class="fila"><a class="btn wa" target="_blank" rel="noopener">WhatsApp</a><button class="btn sec" type="button" data-c="img">Imagen para historias</button><button class="btn sec" type="button" data-c="txt">Copiar</button></div>`;
+  const wa=d.querySelector(".wa"); wa.href="https://api.whatsapp.com/send?text="+encodeURIComponent(txt); wa.onclick=()=>contar("compartir-dia-wa");
+  d.querySelector('[data-c="img"]').onclick=async e=>{ const b=e.currentTarget, orig=b.textContent; b.disabled=true; b.textContent="Armando la imagen…";
+    try{ const c=await resumenImagen(), blob=await new Promise(r=>c.toBlob(r,"image/png")), file=new File([blob],`juegosrock-dia-${numDiario(diaSel())}.png`,{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],text:txt}) }catch(er){} }
+      else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=file.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); b.textContent="¡Descargada!" }
+      contar("compartir-dia-imagen") }catch(er){ b.textContent="No se pudo armar" }
+    b.disabled=false; setTimeout(()=>b.textContent=orig,2500) };
+  d.querySelector('[data-c="txt"]').onclick=async e=>{ const b=e.currentTarget; try{ await navigator.clipboard.writeText(txt); b.textContent="¡Copiado!"; contar("compartir-dia") }catch(er){ b.textContent="No se pudo copiar" } setTimeout(()=>b.textContent="Copiar",2000) };
+  $("b-resumen").closest(".hub-acc").after(d);
 };
 
 // ---- Racha y estadísticas (solo desafíos jugados el mismo día) ----
