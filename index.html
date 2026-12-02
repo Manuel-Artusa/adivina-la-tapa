@@ -234,6 +234,11 @@ footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .chat-flota{position:fixed;right:18px;bottom:18px;z-index:35;display:flex;align-items:center;gap:6px;background:var(--rojo);color:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);
   padding:10px 16px;font:400 1.05rem var(--display);cursor:pointer}
 .chat-flota span{font-size:1rem}
+#b-chat{position:relative}
+.chat-globo{position:absolute;top:-11px;right:-11px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#e0201f;color:#fff;border:3px solid var(--tinta);
+  font:700 .8rem/20px var(--mono,monospace);text-align:center;box-sizing:border-box;animation:globoLate 1.6s ease-in-out infinite}
+.chat-flota .chat-globo{display:block}
+@keyframes globoLate{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 .chat-panel{width:min(420px,100%)}
 /* pantalla ancha: el chat es una columna más, al lado de los juegos (tarjeta como las demás, fija mientras bajás) */
 .chat-panel.dock{top:120px;bottom:auto;right:auto;height:min(940px,calc(100vh - 140px));border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);
@@ -6460,6 +6465,20 @@ addEventListener("resize",()=>{ if(chatPanelAbierto()){ chatUbicar(); document.b
 // al cargar: si el chat ya está activo, aparece el botón; en la compu se abre solo (salvo que lo hayan cerrado)
 setTimeout(()=>chatHay().then(ok=>{ if(!ok||TODO_ROCK) return; if(!chatPanelAbierto()) $("chat-flota").hidden=false;
   let cerrado=false; try{ cerrado=!!localStorage.getItem("jr-chat-cerrado2") }catch(e){} if(chatAncho()&&!cerrado) chatPanel(true,false) }),1200);
+// Globo rojo en el botón 💬 y en "Chat rockero" del inicio: cuántos mensajes nuevos hay desde la última vez que se abrió el chat
+const chatVisto=()=>{ try{ return +localStorage.getItem("jr-chat-visto")||0 }catch(e){ return 0 } };
+function chatLeido(id){ if(id>chatVisto()) try{ localStorage.setItem("jr-chat-visto",String(id)) }catch(e){} chatGlobo(0) }
+function chatGlobo(n){
+  for(const id of ["chat-flota","b-chat"]){ const b=$(id); if(!b) continue; let g=b.querySelector(".chat-globo");
+    if(!n){ if(g) g.remove(); continue } if(!g){ g=document.createElement("span"); g.className="chat-globo"; b.appendChild(g) } g.textContent=n>=20?"20+":String(n) }
+}
+async function chatAvisos(){
+  if(document.hidden||chatPanelAbierto()||!await chatHay()) return;
+  const v=chatVisto(), q=v?`id=gt.${v}`:`creado=gte.${new Date(Date.now()-864e5).toISOString()}`; // la primera vez: lo del último día
+  try{ const r=await fetch(`${SUPA_URL}/rest/v1/chat?select=id&${q}&order=id.desc&limit=20`,{headers:supaHeaders,cache:"no-store"}); if(r.ok) chatGlobo((await r.json()).length) }catch(e){}
+}
+setInterval(chatAvisos,30000); setTimeout(chatAvisos,2500);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) chatAvisos() });
 async function chatAbrir(){
   if(!await chatHay()){ $("chat-lista").innerHTML=`<p class="aviso">El chat todavía no está activado.</p>`; $("chat-form").hidden=true; return }
   CHAT.msgs=[]; CHAT.ult=0; CHAT.todo=0; $("chat-lista").innerHTML=`<p class="aviso">Cargando…</p>`;
@@ -6473,7 +6492,7 @@ async function chatTraer(todo){
   const desde=new Date(Date.now()-3*864e5).toISOString();
   const q=todo?`creado=gte.${desde}&order=id.desc&limit=150`:`id=gt.${CHAT.ult}&order=id.asc&limit=100`;
   try{ const r=await fetch(`${SUPA_URL}/rest/v1/chat?select=id,nombre,texto,mod,reportes,creado&${q}`,{headers:supaHeaders,cache:"no-store"}); if(!r.ok) return;
-    let l=await r.json(); if(todo){ l.reverse(); CHAT.msgs=l; CHAT.todo=Date.now() } else { if(!l.length) return; CHAT.msgs=CHAT.msgs.concat(l).slice(-200) }
+    let l=await r.json(); if(todo){ l.reverse(); CHAT.msgs=l; CHAT.todo=Date.now() } else { if(!l.length) return; const m=new Map(CHAT.msgs.map(x=>[x.id,x])); l.forEach(x=>m.set(x.id,x)); CHAT.msgs=[...m.values()].sort((a,b)=>a.id-b.id).slice(-200) }
     CHAT.ult=CHAT.msgs.length?CHAT.msgs[CHAT.msgs.length-1].id:CHAT.ult; chatPintar() }catch(e){}
 }
 function chatPintar(){
@@ -6487,6 +6506,7 @@ function chatPintar(){
       <p>${oculto?"Mensaje oculto por reportes.":esc(m.texto)}</p>${acc.length?`<div class="acc">${acc.join("")}</div>`:""}</div>` }).join("");
   el.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>chatAccion(b.dataset.a,+b.closest(".chat-m").dataset.id));
   if(abajo||!el.dataset.listo){ el.scrollTop=el.scrollHeight; el.dataset.listo=1 }
+  if(chatPanelAbierto()) chatLeido(CHAT.msgs.length?CHAT.msgs[CHAT.msgs.length-1].id:0);
 }
 function chatPie(){
   const pie=$("chat-pie"), f=$("chat-form");
