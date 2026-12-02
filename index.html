@@ -102,6 +102,11 @@ h1 span{color:var(--rojo)}
 .yo-grandes b{font-family:var(--display);font-weight:400;font-size:2.2rem;line-height:1}
 .yo-grandes div:first-child b{color:var(--rojo)}
 .yo-grandes span{font-size:.78rem}
+.yo-grandes small{font:500 .7rem var(--mono,monospace);color:var(--sombra)}
+.yo-puntos div:first-child b{color:var(--tinta)}
+.yo-puntos div:first-child{background:var(--tinta);color:var(--crema)}
+.yo-puntos div:first-child b{color:var(--papel)}
+.yo-puntos div:first-child small{color:var(--papel)}
 .yo-tit{font-family:var(--mono);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;margin:6px 0 0}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .cal i{aspect-ratio:1;border:2px solid var(--tinta);background:var(--crema);position:relative;display:block}
@@ -1257,6 +1262,11 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
       <div><b id="yo-racha">0</b><span>días de racha</span></div>
       <div><b id="yo-mejor">0</b><span>mejor racha</span></div>
       <div><b id="yo-dias">0</b><span>días jugados</span></div>
+    </div>
+    <div class="yo-grandes yo-puntos">
+      <div><b id="yo-record">0</b><span>récord de puntos en un día</span><small id="yo-record-dia"></small></div>
+      <div><b id="yo-hoy-pts">0</b><span>puntos hoy</span></div>
+      <div><b id="yo-total">0</b><span>puntos en total</span></div>
     </div>
     <h3 class="yo-tit">Últimas 4 semanas</h3>
     <div class="cal" id="yo-cal" aria-label="Desafíos jugados por día"></div>
@@ -6747,6 +6757,11 @@ function yoPintar(){
   cuentaPintar();
   const r=rachas(), hoy=hoyAR();
   $("yo-racha").textContent=r.actual; $("yo-mejor").textContent=r.mejor; $("yo-dias").textContent=r.dias;
+  // puntos: la suma de los desafíos de cada día (como en el ranking del día)
+  const suma=d=>Object.values(r.h[d]||{}).reduce((a,b)=>a+(+b||0),0);
+  let rec=0, recDia=null, total=0; for(const d of Object.keys(r.h)){ const p=suma(d); total+=p; if(p>rec){ rec=p; recDia=d } }
+  const mil=n=>n.toLocaleString("es-AR");
+  $("yo-record").textContent=mil(rec); $("yo-record-dia").textContent=recDia?(recDia===hoy?"hoy":`el ${fechaCorta(recDia)}`):""; $("yo-hoy-pts").textContent=mil(suma(hoy)); $("yo-total").textContent=mil(total);
   const cal=$("yo-cal"); cal.innerHTML="";
   // 4 semanas, terminando hoy
   for(let k=27;k>=0;k--){
