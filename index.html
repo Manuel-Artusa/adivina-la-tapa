@@ -210,6 +210,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--rojo);outline-o
 footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .seguinos{margin-top:22px;background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .seguinos>b{font-family:var(--display);font-weight:400;font-size:1.5rem;line-height:1}
+.torneo-hub{background:var(--crema);border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);padding:10px 14px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.torneo-hub>b{font-family:var(--display);font-weight:400;font-size:1.1rem}
+.torneo-hub span{font-size:.92rem;flex:1 1 260px}
+.torneo-hub .link{font-weight:800}
 .chat-novedad{background:var(--tinta);color:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--rojo);padding:14px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:6px}
 .chat-novedad>b{font-family:var(--display);font-weight:400;font-size:1.35rem;color:var(--papel)}
 .chat-novedad .btn{align-self:flex-start;justify-self:start;font-size:1rem;padding:8px 18px;box-shadow:4px 4px 0 var(--papel)}
@@ -983,6 +987,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
       </div>
       <p class="aviso" id="ios-ayuda" hidden>Para tenerla como app en el iPhone: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</p>
     </div>
+    <div class="torneo-hub" id="torneo-hub" hidden></div>
     <div class="chat-novedad" id="chat-novedad" hidden><b>💬 ¡Nuevo! Chat rockero</b><span>Hablá de rock con los que juegan todos los días. Entrás con Google y listo. Eso sí: <b>prohibido spoilear</b>.</span><button class="btn" type="button" data-ir="chat">Entrar al chat</button></div>
     <div class="hub">
       <button type="button" data-ir="diario"><svg class="prev" viewBox="0 0 240 110" role="img" aria-label="Tapa pixelada y resultado del día en cuadritos"><rect width="240" height="110" fill="var(--papel)"/><rect x="16" y="10" width="90" height="90" fill="var(--tinta)"/><rect x="18.0" y="12.0" width="14.6" height="14.6" fill="#c9a227"/><rect x="32.3" y="12.0" width="14.6" height="14.6" fill="#8a3b2e"/><rect x="46.7" y="12.0" width="14.6" height="14.6" fill="#d9d2c0"/><rect x="61.0" y="12.0" width="14.6" height="14.6" fill="#8a3b2e"/><rect x="75.3" y="12.0" width="14.6" height="14.6" fill="#b5532a"/><rect x="89.7" y="12.0" width="14.6" height="14.6" fill="#b5532a"/><rect x="18.0" y="26.3" width="14.6" height="14.6" fill="#b5532a"/><rect x="32.3" y="26.3" width="14.6" height="14.6" fill="#1d1b18"/><rect x="46.7" y="26.3" width="14.6" height="14.6" fill="#2f5d50"/><rect x="61.0" y="26.3" width="14.6" height="14.6" fill="#8a3b2e"/><rect x="75.3" y="26.3" width="14.6" height="14.6" fill="#b5532a"/><rect x="89.7" y="26.3" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="18.0" y="40.7" width="14.6" height="14.6" fill="#1d1b18"/><rect x="32.3" y="40.7" width="14.6" height="14.6" fill="#1d1b18"/><rect x="46.7" y="40.7" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="61.0" y="40.7" width="14.6" height="14.6" fill="#b5532a"/><rect x="75.3" y="40.7" width="14.6" height="14.6" fill="#d9d2c0"/><rect x="89.7" y="40.7" width="14.6" height="14.6" fill="#2f5d50"/><rect x="18.0" y="55.0" width="14.6" height="14.6" fill="#8a3b2e"/><rect x="32.3" y="55.0" width="14.6" height="14.6" fill="#5b3a5e"/><rect x="46.7" y="55.0" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="61.0" y="55.0" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="75.3" y="55.0" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="89.7" y="55.0" width="14.6" height="14.6" fill="#6f8fa6"/><rect x="18.0" y="69.3" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="32.3" y="69.3" width="14.6" height="14.6" fill="#1d1b18"/><rect x="46.7" y="69.3" width="14.6" height="14.6" fill="#2f5d50"/><rect x="61.0" y="69.3" width="14.6" height="14.6" fill="#1d1b18"/><rect x="75.3" y="69.3" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="89.7" y="69.3" width="14.6" height="14.6" fill="#6f8fa6"/><rect x="18.0" y="83.7" width="14.6" height="14.6" fill="#2f5d50"/><rect x="32.3" y="83.7" width="14.6" height="14.6" fill="#b5532a"/><rect x="46.7" y="83.7" width="14.6" height="14.6" fill="#b5532a"/><rect x="61.0" y="83.7" width="14.6" height="14.6" fill="#6f8fa6"/><rect x="75.3" y="83.7" width="14.6" height="14.6" fill="#2f5d50"/><rect x="89.7" y="83.7" width="14.6" height="14.6" fill="#5b3a5e"/><rect x="122" y="30" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="142" y="30" width="16" height="16" fill="#e0b43a" stroke="var(--tinta)" stroke-width="1.5"/><rect x="162" y="30" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="182" y="30" width="16" height="16" fill="#e07b2a" stroke="var(--tinta)" stroke-width="1.5"/><rect x="202" y="30" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="122" y="50" width="16" height="16" fill="#1d1b18" stroke="var(--tinta)" stroke-width="1.5"/><rect x="142" y="50" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="162" y="50" width="16" height="16" fill="#e0b43a" stroke="var(--tinta)" stroke-width="1.5"/><rect x="182" y="50" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="202" y="50" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><text x="122" y="22" font-family="var(--display)" font-size="13" fill="var(--tinta)" text-anchor="start">#3</text></svg><small id="t-diario-n">Diario #1</small><b>Tapa del día</b><span>10 tapas pixeladas, las mismas para todos. Una vez por día.</span></button>
@@ -2398,12 +2403,12 @@ $("b-cambiar").onclick=()=>pedirNombre();
 // Cada top: qué filas de la tabla mira, cómo se explica y en qué unidad
 // Cada top: qué filas mira y en qué unidad. vars: [clave, nombre, ¿solo hoy?, unidad]
 const TOPS=[
-  {id:"general",n:"General",general:true,vars:[["hoy","Hoy"],["semana","Últimos 7 días"]]},
+  {id:"general",n:"General",general:true,vars:[["hoy","Hoy"],["torneo","🏆 Torneo de la semana"],["pasado","Semana pasada"]]},
   {id:"diario",n:"Tapa del día",modo:"diario",hoy:true,genero:"diario",u:"pts",d:"Desafío de hoy: hasta 10 por tapa, 100 si las sacás todas de una."},
   {id:"tema",n:"Tema del día",modo:"tema",hoy:true,genero:"diario",u:"pts",d:"Desafío de hoy: 100 con 1 segundo, 80 con 2, 60, 40, 20 y 10 en el último intento."},
   {id:"banda",n:"La banda del día",modo:"banda",hoy:true,genero:"diario",u:"pts",d:"Desafío de hoy: 100 de una, 90 al segundo intento… 20 al sexto."},
   {id:"armar",n:"Armá la tapa",modo:"armar",hoy:true,genero:"diario",u:"pts",d:"Tapa del día: precisión redondeada a la decena."},
-  {id:"grilla",n:"Grilla rockera",modo:"grilla",hoy:true,genero:"diario",u:"pts",d:"Desafío de hoy: 4 por casillero (+4 si la completás), multiplicado por el tiempo: 90 s ×2 (hasta 80), 60 s ×2,5 (hasta 100), 45 s ×3 (hasta 120)."},
+  {id:"grilla",n:"Grilla rockera",modo:"grilla",hoy:true,genero:"diario",u:"pts",d:"Desafío de hoy: 90 segundos; 10 puntos por casillero y 100 si la completás."},
   {id:"antes",n:"¿Antes o después?",modo:"antes",hoy:true,genero:"diario",u:"pts",d:"Desafío de hoy: 10 puntos por acierto."},
   {id:"orden",n:"Ordená la discografía",modo:"orden",hoy:true,genero:"diario",u:"pts",d:"Desafío de hoy: 100 de una, 60 al segundo intento, 30 al tercero."},
   {id:"abre",n:"Tema número 1",modo:"abre",hoy:true,genero:"diario",u:"pts",d:"Desafío de hoy: 20 puntos por disco acertado."},
@@ -2428,7 +2433,9 @@ function topChips(){
     cfg.vars.forEach(([k,n])=>{const b=document.createElement("button");b.type="button";b.id="tv-"+k;b.textContent=n;b.setAttribute("aria-pressed",k===topTab.v);
       b.onclick=()=>{topTab.v=k;cargarTop()};$("top-vars").appendChild(b)}) }
   $("top-vars").hidden=!cfg.vars;
-  $("top-desc").textContent=cfg.general?(topTab.v==="hoy"?`Suma de los ${DIARIOS.length} desafíos de hoy. Cada uno vale hasta 100 puntos.`:"Suma de todos los desafíos diarios de los últimos 7 días.")
+  $("top-desc").textContent=cfg.general?(topTab.v==="hoy"?`Suma de los ${DIARIOS.length} desafíos de hoy. Cada uno vale hasta 100 puntos.`
+      :topTab.v==="torneo"?`Torneo de la semana: suma de todos los desafíos del día de lunes a domingo. Termina el domingo a las 23:59 y el lunes anunciamos al ganador en las redes.`
+      :`Cómo terminó el torneo de la semana pasada (de lunes a domingo).`)
     :(v&&v[2]?"Desafío de hoy, igual para todos. Hasta 100 puntos.":cfg.d);
   return {cfg,v};
 }
@@ -2446,7 +2453,7 @@ async function cargarTop(){
     if(cfg.general){
       const filas=await topGeneral(topTab.v);
       if(JSON.stringify(topTab)!==pedido) return;
-      cont.innerHTML=filasTop(filas,yo,"pts")||`<p class="aviso">Todavía nadie jugó los desafíos ${topTab.v==="hoy"?"de hoy":"de esta semana"}. ¡Sé el primero!</p>`;
+      cont.innerHTML=filasTop(filas,yo,"pts")||`<p class="aviso">Todavía nadie jugó los desafíos ${topTab.v==="hoy"?"de hoy":topTab.v==="pasado"?"de la semana pasada":"de esta semana"}. ¡Sé el primero!</p>`;
       return;
     }
     const hoy=cfg.hoy||(v&&v[2]), u=(v&&v[3])||cfg.u;
@@ -2464,9 +2471,18 @@ async function cargarTop(){
 }
 // Top general: por jugador, el mejor puntaje de cada desafío diario de cada día, llevado a 0-100 y sumado
 const GEN_ESCALA={diario:100/50,tema:100/6};
-async function topGeneral(rango){
-  const hoy=hoyAR(), desde=rango==="semana"?new Date(Date.parse(hoy)-6*864e5).toISOString().slice(0,10):hoy;
-  const r=await fetch(`${SUPA_URL}/rest/v1/puntajes?select=nombre,puntos,modo,genero,dia,jugador&dia=gte.${desde}&modo=in.(${DIARIOS.join(",")})&limit=5000`,{headers:supaHeaders});
+// Torneo semanal: de lunes a domingo (días de Argentina)
+const lunesDe=dia=>sumarDias(dia,-((diaSemana(dia)+6)%7));
+function rangoTop(rango){
+  const hoy=hoyAR();
+  if(rango==="torneo") return [lunesDe(hoy),hoy];
+  if(rango==="pasado"){ const l=sumarDias(lunesDe(hoy),-7); return [l,sumarDias(l,6)] }
+  if(rango==="semana") return [sumarDias(hoy,-6),hoy];
+  return [hoy,hoy];
+}
+async function topGeneral(rango,todos=false){
+  const [desde,hasta]=rangoTop(rango);
+  const r=await fetch(`${SUPA_URL}/rest/v1/puntajes?select=nombre,puntos,modo,genero,dia,jugador&dia=gte.${desde}&dia=lte.${hasta}&modo=in.(${DIARIOS.join(",")})&limit=10000`,{headers:supaHeaders});
   if(!r.ok) throw new Error(r.status);
   const mejor=new Map(), nombres=new Map();
   for(const f of await r.json()){
@@ -2478,7 +2494,22 @@ async function topGeneral(rango){
   }
   const suma=new Map();
   for(const [k,p] of mejor){ const q=k.split("|")[0]; suma.set(q,(suma.get(q)||0)+p) }
-  return [...suma].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([q,p])=>({...nombres.get(q),puntos:p}));
+  const lista=[...suma].sort((a,b)=>b[1]-a[1]).map(([q,p])=>({...nombres.get(q),puntos:p}));
+  return todos?lista:lista.slice(0,20);
+}
+// En el inicio: cómo vas en el torneo de la semana
+let torneoCarga=0;
+async function torneoHub(){
+  const el=$("torneo-hub"); if(!el) return;
+  if(!TOP_ON||TODO_ROCK||esPasado()){ el.hidden=true; return }
+  if(Date.now()-torneoCarga<60000&&!el.hidden) return; torneoCarga=Date.now();
+  try{
+    const l=await topGeneral("torneo",true), mio=jugadorId(), i=l.findIndex(f=>f.jugador===mio), dom=diaSemana(hoyAR())===0;
+    const cuando=dom?"termina hoy a las 23:59":`termina el domingo`;
+    el.innerHTML=`<b>🏆 Torneo de la semana</b><span>${i>=0?`Vas <b>${i+1}º de ${l.length}</b> con <b>${l[i].puntos.toLocaleString("es-AR")} pts</b>`:`${l.length?`Ya juegan ${l.length}. `:""}Cada desafío del día suma`} · ${cuando}${l[0]&&i!==0?` · Puntero: ${esc(l[0].nombre)} (${l[0].puntos.toLocaleString("es-AR")})`:i===0?" · ¡Vas primero! 🔥":""}</span><button class="link" type="button">Ver el ranking →</button>`;
+    el.querySelector("button").onclick=()=>{ topTab={t:"general",v:"torneo"}; irA("top") };
+    el.hidden=false;
+  }catch(e){ el.hidden=true }
 }
 
 // Sube un puntaje de los minijuegos con el nombre guardado y avisa en "el"
@@ -6284,8 +6315,9 @@ async function redesPlan(dia,turno,disco,extra={}){
     await intentar("banda",async()=>{ const c=await placaBandaDia(dia); if(c) out.push({id:"h-banda",tipo:"historia",caption:"",imgs:[c]}) });
     await intentar("grilla",async()=>{ const c=placaGrillaDia(dia); if(c) out.push({id:"h-grilla",tipo:"historia",caption:"",imgs:[c]}) });
     if(TOP_ON) await intentar("top",async()=>{
-      const f=ds===0?await topGeneral("semana"):await topDia(ayer);
-      if(f.length>=3) out.push({id:"h-top",tipo:"historia",caption:"",imgs:[ds===0?placaRanking(f):placaTopDia(ayer,f)]});
+      const lunesTorneo=dia>="2026-12-07"&&ds===1, domingoViejo=dia<"2026-12-07"&&ds===0;
+      const f=lunesTorneo?await topGeneral("pasado"):domingoViejo?await topGeneral("semana"):await topDia(ayer);
+      if(f.length>=3) out.push({id:"h-top",tipo:"historia",caption:"",imgs:[lunesTorneo?placaRanking(f,"TORNEO DE LA SEMANA · TERMINADO",`¡GANÓ ${String(f[0].nombre).toUpperCase()}!`):domingoViejo?placaRanking(f):placaTopDia(ayer,f)]});
     });
     // 3) miércoles: carrusel de Ordená la discografía (el de ayer, para no adelantar el de hoy)
     if(ds===3) await intentar("orden",async()=>{
@@ -6408,7 +6440,7 @@ function irA(v,como){
     if(v==="banda"){ modoInicial("banda"); (BAN.obj&&BAN.modo===MODO.banda&&BAN.dia===diaSel())?banPintar():banIniciar() }
     return;
   }
-  if(v==="inicio"){ $("v-hub").hidden=false; window.scrollTo(0,0); hubMarcar(); chatHay().then(ok=>{ $("b-chat").hidden=!ok||TODO_ROCK; $("chat-novedad").hidden=!ok||TODO_ROCK||hoyAR()>="2026-12-09"; if(ok&&abrirChat&&!TODO_ROCK) chatPanel(true) }); return }
+  if(v==="inicio"){ $("v-hub").hidden=false; window.scrollTo(0,0); hubMarcar(); torneoHub(); chatHay().then(ok=>{ $("b-chat").hidden=!ok||TODO_ROCK; $("chat-novedad").hidden=!ok||TODO_ROCK||hoyAR()>="2026-12-09"; if(ok&&abrirChat&&!TODO_ROCK) chatPanel(true) }); return }
   if(v==="top"){ $("v-top").hidden=false; if(G) actualizar(); cargarTop(); return }
   if(v==="yo"){ $("v-yo").hidden=false; window.scrollTo(0,0); yoPintar(); return }
   if(v==="marcar"){ $("v-marcar").hidden=false; window.scrollTo(0,0); marIniciar(); return }
