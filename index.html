@@ -6435,7 +6435,7 @@ async function chatRpc(f,cuerpo={}){ const t=await cuentaToken(); if(!t) throw n
 const CHAT_COL_MIN=380, CHAT_COL_MAX=480, CHAT_SEP=32;
 const chatWrapAncho=()=>Math.min(parseFloat(getComputedStyle($("wrap")).maxWidth)||560,innerWidth);
 const chatCol=()=>Math.min(CHAT_COL_MAX,innerWidth-chatWrapAncho()-CHAT_SEP-40); // lo más grande que entre
-const chatAncho=()=>chatCol()>=CHAT_COL_MIN;
+const chatAncho=()=>chatCol()>=CHAT_COL_MIN&&matchMedia("(hover:hover) and (pointer:fine)").matches; // solo compus con mouse: en celus y tablets (aunque pidan la versión de escritorio) va el botón 💬
 const chatPanelAbierto=()=>$("chat-panel").classList.contains("abierto");
 // ubica la columna: la página y el chat quedan centrados juntos
 function chatUbicar(){
@@ -6500,9 +6500,10 @@ $("chat-form").onsubmit=async e=>{
   const inp=$("chat-in"), texto=inp.value.trim(); if(!texto) return;
   const nombre=String(ls.get("tapa-nombre")||"Rockero").slice(0,20), t=await cuentaToken();
   if(!t){ chatPie(); return } CHAT.enviando=true;
-  try{ const r=await fetch(`${SUPA_URL}/rest/v1/chat`,{method:"POST",headers:{...supaHeaders,Authorization:`Bearer ${t}`,Prefer:"return=minimal"},body:JSON.stringify({nombre,texto})});
+  try{ const r=await fetch(`${SUPA_URL}/rest/v1/chat?select=id`,{method:"POST",headers:{...supaHeaders,Authorization:`Bearer ${t}`,Prefer:"return=representation"},body:JSON.stringify({nombre,texto})});
     if(!r.ok){ const m=(await r.json().catch(()=>({}))).message||""; const k=Object.keys(CHAT_ERRORES).find(k=>m.includes(k)); if(k==="baneado"){ CHAT.yo.baneado=true; chatPie() } alert(CHAT_ERRORES[k]||"No se pudo mandar el mensaje. Probá de nuevo."); return }
-    inp.value=""; try{ CHAT.yo=await chatRpc("chat_yo")||CHAT.yo }catch(e){} await chatTraer(); $("chat-lista").scrollTop=1e9;
+    inp.value=""; try{ const x=await r.json(); const id=x&&x[0]&&x[0].id; if(id) CHAT.yo.mios=[...(CHAT.yo.mios||[]),id] }catch(e){}
+    try{ const yo=await chatRpc("chat_yo"); if(yo) CHAT.yo={...yo,mios:[...new Set([...(yo.mios||[]),...(CHAT.yo.mios||[])])]} }catch(e){} await chatTraer(); chatPintar(); $("chat-lista").scrollTop=1e9;
   }catch(e){ alert("No se pudo mandar el mensaje. Revisá la conexión.") } finally{ CHAT.enviando=false }
 };
 async function chatAccion(a,id){
