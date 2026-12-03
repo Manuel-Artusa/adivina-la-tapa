@@ -101,7 +101,7 @@ h1 span{color:var(--rojo)}
 .hub-acc .btn{font-size:1rem;padding:8px 16px;flex:1 1 auto;align-self:stretch;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.15}
 .yo-grandes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .yo-grandes div{background:var(--crema);border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);padding:12px 8px;text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0}
-.yo-grandes b{font-family:var(--display);font-weight:400;font-size:2.2rem;line-height:1}
+.yo-grandes b{font-family:var(--display);font-weight:400;font-size:2.2rem;line-height:1;white-space:nowrap;display:block;max-width:100%}
 .yo-grandes div:first-child b{color:var(--rojo)}
 .yo-grandes span{font-size:.78rem}
 .yo-grandes small{font:500 .7rem var(--mono,monospace);color:var(--sombra)}
@@ -2316,7 +2316,7 @@ async function cuentaSincronizar(){
 }
 // lo que trajo la cuenta se ve en pantalla: el inicio (tildes de jugado), tus números y los botones "Del día ✓"
 function cuentaRepintar(){
-  try{ if(typeof mostrarQuien==="function") mostrarQuien(); if(vista==="inicio") hubMarcar(); if(vista==="yo") yoPintar();
+  try{ if(typeof mostrarQuien==="function") mostrarQuien(); if(vista==="inicio") hubMarcar(); if(vista==="yo") yoPintar(); pestanaRacha();
     Object.keys(MODO).forEach(j=>{ try{ pintarChipsModo(j) }catch(e){} }) }catch(e){}
 }
 // volver a la pestaña o a la app (en el celu queda abierta en segundo plano) trae lo que se jugó en el otro dispositivo
@@ -6613,7 +6613,7 @@ function hubMarcar(){
   const r=rachas();
   if(pasado) cabecera(`#${nDia()}`,`${n}/${DIARIOS.length}`,"Racha",r.actual);
   else cabecera("Hoy",`${n}/${DIARIOS.length}`,"Racha",r.actual);
-  $("t-yo-racha").textContent=r.actual?`🔥 ${r.actual} día${r.actual===1?"":"s"}`:"racha";
+  pestanaRacha(r);
   $("b-resumen").disabled=!n;
   const completo=!pasado&&n===DIARIOS.length;
   $("b-resumen").textContent=pasado?`Compartir el #${nDia()}`:completo?"🏆 ¡Día completo! Compartilo":"Compartir mi día";
@@ -6826,6 +6826,12 @@ function rachas(){
   return {actual,mejor,dias:dias.length,h};
 }
 const NOMBRES={diario:"Tapa del día",tema:"Tema del día",banda:"La banda del día",grilla:"Grilla rockera",armar:"Armá la tapa",antes:"¿Antes o después?",orden:"Ordená la discografía",abre:"Tema número 1",pato:"¿De qué disco es?",piojos:"Completá la letra",conexiones:"Conexiones",impostor:"¿Qué tema no está?",ahorcado:"Ahorcado rockero",letra:"¿De qué tema es?",bingo:"Bingo rockero"};
+// la pestaña "Yo" muestra la racha; se actualiza también cuando llega lo de la cuenta de Google
+function pestanaRacha(r=rachas()){ $("t-yo-racha").textContent=r.actual?`🔥 ${r.actual} día${r.actual===1?"":"s"}`:"racha" }
+// números grandes de "Tus números": si no entran en la tarjeta (ej. 32.483 en el celu), se achica la letra
+function yoAjustar(){ document.querySelectorAll("#v-yo .yo-grandes b").forEach(b=>{ b.style.fontSize=""; let t=parseFloat(getComputedStyle(b).fontSize);
+  const caja=b.parentElement, ancho=caja.clientWidth-12; while(b.scrollWidth>ancho&&t>14){ t-=1; b.style.fontSize=t+"px" } }) }
+addEventListener("resize",()=>{ if(vista==="yo") yoAjustar() });
 function yoPintar(){
   cuentaPintar();
   const r=rachas(), hoy=hoyAR();
@@ -6834,7 +6840,7 @@ function yoPintar(){
   const suma=d=>Object.values(r.h[d]||{}).reduce((a,b)=>a+(+b||0),0);
   let rec=0, recDia=null, total=0; for(const d of Object.keys(r.h)){ const p=suma(d); total+=p; if(p>rec){ rec=p; recDia=d } }
   const mil=n=>n.toLocaleString("es-AR");
-  $("yo-record").textContent=mil(rec); $("yo-record-dia").textContent=recDia?(recDia===hoy?"hoy":`el ${fechaCorta(recDia)}`):""; $("yo-hoy-pts").textContent=mil(suma(hoy)); $("yo-total").textContent=mil(total);
+  $("yo-record").textContent=mil(rec); $("yo-record-dia").textContent=recDia?(recDia===hoy?"hoy":`el ${fechaCorta(recDia)}`):""; $("yo-hoy-pts").textContent=mil(suma(hoy)); $("yo-total").textContent=mil(total); pestanaRacha(r); requestAnimationFrame(yoAjustar);
   const cal=$("yo-cal"); cal.innerHTML="";
   // 4 semanas, terminando hoy
   for(let k=27;k>=0;k--){
