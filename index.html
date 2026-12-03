@@ -3725,12 +3725,16 @@ const GRI_CRIT=[
   ...(hoyAR()>="2026-11-07"?GRI_NUEVAS:[]),
 ];
 const GRI_MIN=2; // respuestas posibles mínimas por casillero
-function griArmar(rng){
+// Desde el 4/12 una grilla no cruza "Arrancó en los…" con "Su primer disco es…": los solistas cuentan desde su primera banda
+// (el Indio arrancó en 1976 con Patricio Rey) y su primer disco es el solista (2004), y ese cruce parecía una contradicción
+const GRI_SIN_CRUCE_DESDE="2026-12-04";
+function griArmar(rng,dia=hoyAR()){
   const bs=griBandas(); if(bs.length<20) return null;
   for(let n=0;n<800;n++){
     const elegidos=mezR(GRI_CRIT,rng).slice(0,10), filas=[], cols=[], fams=new Set();
     for(const c of elegidos){ if(fams.has(c.f)) continue; fams.add(c.f); (filas.length<3?filas:cols).push(c); if(cols.length===3) break }
     if(cols.length<3) continue;
+    if(dia>=GRI_SIN_CRUCE_DESDE){ const en=(l,f)=>l.some(c=>c.f===f); if((en(filas,"inicio")&&en(cols,"debut"))||(en(filas,"debut")&&en(cols,"inicio"))) continue }
     let ok=true; const resp=[];
     for(const f of filas){ for(const c of cols){ const r=bs.filter(b=>f.ok(b)&&c.ok(b)); if(r.length<GRI_MIN){ok=false;break} resp.push(r.map(b=>b.a)) } if(!ok) break }
     if(ok) return {filas,cols,resp};
@@ -3765,7 +3769,7 @@ async function griIniciar(){
   griNueva(rngDia("grilla"),"diario");
 }
 function griNueva(rng,modo){
-  const g=griArmar(rng);
+  const g=griArmar(rng,modo==="diario"?diaSel():hoyAR());
   if(!g){ $("grilla-estado").textContent="Este juego todavía se está preparando. Volvé en un rato."; $("grilla-estado").hidden=false; return }
   $("grilla-estado").hidden=true;
   Object.assign(GRI,{modo,dia:diaSel(),filas:g.filas,cols:g.cols,resp:g.resp,celdas:Array(9).fill(null),seg:+(ls.get("tapa-grilla-seg")||GRI.seg||60),t0:null,usado:null,fin:false,sel:null});
@@ -5772,7 +5776,7 @@ async function placaBandaDia(dia){
   return c;
 }
 function placaGrillaDia(dia){
-  const g=griArmar(semillaRng(hashStr("grilla-"+dia))); if(!g) return null;
+  const g=griArmar(semillaRng(hashStr("grilla-"+dia)),dia); if(!g) return null;
   const [c,x]=lienzo(1080,1920);
   etiqueta(x,`GRILLA ROCKERA #${numDiario(dia)}`,90,200,32);
   texto(x,"¿LA COMPLETÁS?",90,380,{s:104,w:900});
