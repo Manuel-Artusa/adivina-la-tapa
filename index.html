@@ -5138,7 +5138,10 @@ function marca(x,X,Y,s=46,al="center"){
 function letra(x,l,X,Y,s=64){ x.fillStyle=CC.tinta; x.fillRect(X,Y,s,s); texto(x,l,X+s/2,Y+s*.78,{s:s*.62,c:CC.papel,al:"center",w:s}) }
 const hashtag=t=>"#"+norm(t).replace(/\s+/g,"");
 // Compara títulos de discos sin importar mayúsculas, acentos, "(Remastered)" o "The"
-const titulo_igual=(a,b)=>{ const f=t=>norm(limpiarTitulo(String(t))).replace(/^(the|el|la|los|las) /,""); const x=f(a), y=f(b); return !!x&&!!y&&(x===y||x.startsWith(y+" ")||y.startsWith(x+" ")) };
+// (pero "Casi Justicia Social II" no es "Casi Justicia Social": si lo que sobra es un número, "vol." o "parte", son discos distintos)
+const titulo_igual=(a,b)=>{ const f=t=>norm(limpiarTitulo(String(t))).replace(/^(the|el|la|los|las) /,""); const x=f(a), y=f(b); if(!x||!y) return false; if(x===y) return true;
+  const [corto,largo]=x.length<y.length?[x,y]:[y,x]; if(!largo.startsWith(corto+" ")) return false;
+  return !/^(ii|iii|iv|v|vi{1,3}|ix|x|\d+|vol(umen)?( .*)?|parte( .*)?|part( .*)?|segunda( .*)?|tercera( .*)?)$/.test(largo.slice(corto.length+1)) };
 
 // Ronda 1 de la Tapa del día: mismo disco y mismas opciones que ve el jugador
 // El catálogo como era un día dado (para las historias de "respuesta" y los desafíos de días anteriores):
@@ -5520,7 +5523,7 @@ async function placasPost(p){
   // 5) dónde está en la discografía: todos los discos de estudio de la banda, en orden, con este resaltado
   const art=p.art||((DISCOS.find(d=>d[1]===p.r.t&&CACHE&&CACHE.disc[d[0]+"|"+d[1]]&&CACHE.disc[d[0]+"|"+d[1]].id===p.r.id)||DISCOS.find(d=>d[1]===p.r.t)||[])[0]);
   const delJuego=art?DISCOS.filter(d=>d[0]===art&&d[1]&&d[2]):[];
-  const tapaDelJuego=t=>{ const d=delJuego.find(d=>titulo_igual(d[1],t)), v=d&&CACHE&&CACHE.disc[d[0]+"|"+d[1]]; return v?v.url:null };
+  const tapaDelJuego=t=>{ const d=delJuego.find(d=>norm(d[1])===norm(t))||delJuego.find(d=>titulo_igual(d[1],t)), v=d&&CACHE&&CACHE.disc[d[0]+"|"+d[1]]; return v?v.url:null };
   const bd=art&&CACHE&&CACHE.bandas&&CACHE.bandas[art];
   let lista;
   if(bd&&bd.discografia&&bd.discografia.length>=2){
@@ -5531,7 +5534,7 @@ async function placasPost(p){
   }
   lista.sort((a,b)=>a.y-b.y||a.t.localeCompare(b.t));
   if(lista.length>=2){
-    const k=lista.findIndex(x=>titulo_igual(x.t,p.r.t));
+    const k=lista.findIndex(x=>norm(x.t)===norm(p.r.t))>=0?lista.findIndex(x=>norm(x.t)===norm(p.r.t)):lista.findIndex(x=>titulo_igual(x.t,p.r.t));
     const imgs=await Promise.all(lista.map(x=>contImg(x.url)));
     [c,x]=lienzo(1080,1350);
     etiqueta(x,"EN SU DISCOGRAFÍA",80,60,30);
