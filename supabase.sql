@@ -175,3 +175,41 @@ grant execute on function chat_banear(bigint, text), chat_baneados_lista(), chat
 -- ===== Avisos diarios: se sacaron (2/12). Para borrar lo que quedó en la base:
 --   drop function if exists push_alta(text, text, text), push_baja(text), aviso_clave_publica();
 --   drop table if exists push_suscripciones, avisos_config;
+
+
+-- ===== Buzón: sugerencias y errores que manda la gente desde la página =====
+-- Cualquiera puede escribir (con o sin cuenta); solo los moderadores del chat (chat_moderadores) los leen, desde "Yo".
+create table if not exists buzon (
+  id bigint generated always as identity primary key,
+  tipo text not null check (tipo in ('sugerencia', 'error', 'otro')),
+  texto text not null check (char_length(texto) between 3 and 1500),
+  contacto text check (char_length(contacto) <= 120),
+  pagina text check (char_length(pagina) <= 200),
+  nav text check (char_length(nav) <= 300),
+  jugador text check (char_length(jugador) <= 60),
+  nombre text check (char_length(nombre) <= 40),
+  leido boolean not null default false,
+  creado timestamptz not null default now()
+);
+alter table buzon enable row level security;
+revoke all on buzon from anon, authenticated;
+grant insert (tipo, texto, contacto, pagina, nav, jugador, nombre) on buzon to anon, authenticated;
+drop policy if exists "escribir buzon" on buzon;
+create policy "escribir buzon" on buzon for insert to anon, authenticated with check (true);
+create or replace function buzon_antes() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from buzon where creado > now() - interval '1 hour') >= 60 then raise exception 'lleno'; end if;
+  if new.jugador is not null and (select count(*) from buzon where jugador = new.jugador and creado > now() - interval '10 minutes') >= 3 then raise exception 'despacio'; end if;
+  new.creado := now(); new.leido := false; new.texto := btrim(new.texto);
+  return new;
+end $$;
+drop trigger if exists buzon_antes on buzon;
+create trigger buzon_antes before insert on buzon for each row execute function buzon_antes();
+create or replace function buzon_lista() returns setof buzon language sql stable security definer set search_path = public as $$
+  select * from buzon where chat_es_mod() order by creado desc limit 300 $$;
+create or replace function buzon_marcar(msg bigint, leido boolean default true) returns void language plpgsql security definer set search_path = public as $$
+begin if not chat_es_mod() then raise exception 'solo moderadores'; end if; update buzon set leido = buzon_marcar.leido where id = msg; end $$;
+create or replace function buzon_borrar(msg bigint) returns void language plpgsql security definer set search_path = public as $$
+begin if not chat_es_mod() then raise exception 'solo moderadores'; end if; delete from buzon where id = msg; end $$;
+revoke execute on function buzon_lista(), buzon_marcar(bigint, boolean), buzon_borrar(bigint) from public, anon;
+grant execute on function buzon_lista(), buzon_marcar(bigint, boolean), buzon_borrar(bigint) to authenticated;

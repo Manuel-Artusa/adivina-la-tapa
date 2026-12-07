@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Seguridad: la página solo puede cargar código y datos de ella misma y de los servicios que usa (iTunes, Supabase, Google Fonts, GoatCounter, Wikipedia) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://itunes.apple.com https://*.apple.com https://gc.zgo.at https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co https://*.goatcounter.com https://itunes.apple.com https://es.wikipedia.org https://www.wikidata.org https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://itunes.apple.com https://*.apple.com https://gc.zgo.at https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://api.web3forms.com https://*.supabase.co https://*.goatcounter.com https://itunes.apple.com https://es.wikipedia.org https://www.wikidata.org https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 // Dirección oficial: si alguien entra por la de Render, lo manda a la oficial y se lleva sus datos
@@ -824,6 +824,23 @@ h1 .logo span{display:inline-block;animation:logo-late 3.2s ease-in-out infinite
 .g-modal{position:fixed;inset:0;z-index:300;background:rgba(20,18,16,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .g-caja{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);padding:20px;max-width:340px;width:100%}
 .g-caja b{font-family:var(--display);font-weight:400;font-size:1.4rem}
+.buzon-btn{font-size:.95rem!important;padding:8px 16px!important;margin:0 auto 14px;display:block}
+.bz-caja{max-width:440px;text-align:left;align-items:stretch}
+.bz-caja b{text-align:center}
+.bz-caja p{margin:0;font-size:.9rem}
+.bz-tipos{display:flex;gap:6px;flex-wrap:wrap}
+.bz-tipos button{flex:1 1 auto;font:700 .9rem var(--body);padding:8px 10px;background:#fff;border:2px solid var(--tinta);cursor:pointer;color:var(--tinta)}
+.bz-tipos button[aria-pressed="true"]{background:var(--tinta);color:var(--papel)}
+.bz-caja textarea,.bz-caja input{font:inherit;padding:10px;border:3px solid var(--tinta);background:#fff;width:100%;box-sizing:border-box}
+.bz-caja textarea{min-height:120px;resize:vertical}
+.bz-caja .fila{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.bz-err{color:var(--rojo);font-weight:800;font-size:.85rem;min-height:1em}
+.buzon-mod{background:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);padding:10px 14px}
+.buzon-mod summary{font-weight:800;cursor:pointer}
+.bz-msg{border-top:2px dashed #d9cfb4;padding:8px 0;font-size:.9rem;display:flex;flex-direction:column;gap:3px}
+.bz-msg.nuevo{background:#fff6dc}
+.bz-msg small{color:var(--sombra);font:500 .72rem var(--mono)}
+.bz-msg .acc{display:flex;gap:12px;font-size:.8rem}
 
 /* Vista previa de otro día */
 .previa-cartel{position:sticky;top:0;z-index:40;background:var(--rojo);color:#fff;padding:8px 14px;font-size:.85rem;text-align:center}
@@ -1276,6 +1293,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
       <div><b id="yo-hoy-pts">0</b><span>puntos hoy</span></div>
       <div><b id="yo-total">0</b><span>puntos en total</span></div>
     </div>
+    <div class="buzon-mod" id="buzon-mod" hidden></div>
     <h3 class="yo-tit">Últimas 4 semanas</h3>
     <div class="cal" id="yo-cal" aria-label="Desafíos jugados por día"></div>
     <div class="cal-ref"><span>Menos</span><i style="opacity:.15"></i><i style="opacity:.4"></i><i style="opacity:.7"></i><i></i><span id="cal-max">Todos</span></div>
@@ -1348,7 +1366,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
 
   <section class="seo-texto" id="seo-texto"><!--SEO_TEXTO--></section>
 
-  <footer><div class="redes chicas"><a href="https://www.instagram.com/juegosrock" target="_blank" rel="noopener" aria-label="Instagram de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg><span>Instagram</span></a><a href="https://www.tiktok.com/@juegosrock" target="_blank" rel="noopener" aria-label="TikTok de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.3 1.8 3.8 4.1 4v3.1c-1.5 0-2.9-.4-4.1-1.2v6.3c0 3.4-2.6 5.8-5.8 5.8S5 18.6 5 15.4c0-3.3 2.8-5.9 6.3-5.6v3.2c-1.6-.3-3.1.8-3.1 2.4 0 1.4 1.1 2.5 2.5 2.5 1.5 0 2.6-1.1 2.6-2.8V3h3.3z"/></svg><span>TikTok</span></a><a href="https://www.facebook.com/profile.php?id=61595449393905" target="_blank" rel="noopener" aria-label="Facebook de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.3h2.5l.4-3h-2.9V8.9c0-.9.3-1.5 1.5-1.5h1.5V4.7c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.3H8.1v3h2.5V21h2.9z"/></svg><span>Facebook</span></a><a href="https://www.threads.com/@juegosrock" target="_blank" rel="noopener" aria-label="Threads de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M17.5 8.2C16.6 5.4 14.6 4 12 4 7.6 4 5 7 5 12s2.6 8 7 8c3.4 0 6-1.9 6-4.9 0-2.6-2-4.3-5.1-4.3-2.4 0-4 1.2-4 2.9 0 1.5 1.3 2.5 2.9 2.5 2.6 0 3.8-2.1 3.6-5.6"/></svg><span>Threads</span></a></div>Juegos Rock · Tapas y audios vía la API pública de iTunes. Los desafíos del día son iguales para todos y cambian a las 00:00 (hora argentina).</footer>
+  <footer><button class="btn sec buzon-btn" type="button" id="b-buzon">💬 Sugerencias y errores</button><div class="redes chicas"><a href="https://www.instagram.com/juegosrock" target="_blank" rel="noopener" aria-label="Instagram de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg><span>Instagram</span></a><a href="https://www.tiktok.com/@juegosrock" target="_blank" rel="noopener" aria-label="TikTok de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.3 1.8 3.8 4.1 4v3.1c-1.5 0-2.9-.4-4.1-1.2v6.3c0 3.4-2.6 5.8-5.8 5.8S5 18.6 5 15.4c0-3.3 2.8-5.9 6.3-5.6v3.2c-1.6-.3-3.1.8-3.1 2.4 0 1.4 1.1 2.5 2.5 2.5 1.5 0 2.6-1.1 2.6-2.8V3h3.3z"/></svg><span>TikTok</span></a><a href="https://www.facebook.com/profile.php?id=61595449393905" target="_blank" rel="noopener" aria-label="Facebook de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.3h2.5l.4-3h-2.9V8.9c0-.9.3-1.5 1.5-1.5h1.5V4.7c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.3H8.1v3h2.5V21h2.9z"/></svg><span>Facebook</span></a><a href="https://www.threads.com/@juegosrock" target="_blank" rel="noopener" aria-label="Threads de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M17.5 8.2C16.6 5.4 14.6 4 12 4 7.6 4 5 7 5 12s2.6 8 7 8c3.4 0 6-1.9 6-4.9 0-2.6-2-4.3-5.1-4.3-2.4 0-4 1.2-4 2.9 0 1.5 1.3 2.5 2.9 2.5 2.6 0 3.8-2.1 3.6-5.6"/></svg><span>Threads</span></a></div>Juegos Rock · Tapas y audios vía la API pública de iTunes. Los desafíos del día son iguales para todos y cambian a las 00:00 (hora argentina).</footer>
 </div>
 
 <script>
@@ -1360,6 +1378,8 @@ const SUPA_URL = "__SUPA_URL__";
 const SUPA_KEY = "__SUPA_KEY__";
 // ID de cliente de Google (variable GOOGLE_ID de Render): con él, el botón de Google se abre en la página y Google muestra juegosrock.com.ar
 const GOOGLE_ID = "__GOOGLE_ID__";
+// Copia por mail de los mensajes del buzón (Web3Forms; la clave de acceso es pública por diseño). Render: WEB3FORMS_KEY
+const W3F_KEY = "__W3F_KEY__";
 // Vista previa (?previa=AAAA-MM-DD, de 1 a 3 días adelante): la página como va a estar ese día, para revisarla antes.
 // No guarda nada en el navegador ni sube puntajes al top
 // Huella SHA-256 de la llave de las páginas internas (la llave no está en el código)
@@ -2502,6 +2522,51 @@ setTimeout(async()=>{ try{ if(!("serviceWorker" in navigator)||!("PushManager" i
   const reg=await navigator.serviceWorker.getRegistration("/"), sub=reg&&await reg.pushManager.getSubscription(); if(!sub) return;
   if(TOP_ON) await fetch(`${SUPA_URL}/rest/v1/rpc/push_baja`,{method:"POST",headers:supaHeaders,body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});
   await sub.unsubscribe() }catch(e){} },4000);
+
+// ---- Buzón: sugerencias y errores (se guardan en Supabase; los lee el moderador en "Yo"; copia por mail si hay W3F_KEY) ----
+const BZ_TIPOS=[["sugerencia","💡 Sugerencia"],["error","🐞 Algo anda mal"],["otro","💬 Otra cosa"]];
+function buzonAbrir(){
+  const m=document.createElement("div"); m.className="g-modal"; let tipo="sugerencia";
+  m.innerHTML=`<form class="g-caja bz-caja"><b>Escribinos</b><p>¿Tenés una idea, encontraste un error o querés decirnos algo? Lo leemos todo.</p>
+    <div class="bz-tipos">${BZ_TIPOS.map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${k===tipo}">${n}</button>`).join("")}</div>
+    <textarea maxlength="1500" placeholder="Contanos…" required></textarea>
+    <input maxlength="120" placeholder="Tu mail o Instagram, si querés que te respondamos (opcional)">
+    <p class="bz-err" aria-live="polite"></p>
+    <div class="fila"><button class="link" type="button" data-c="no">Cancelar</button><button class="btn" type="submit">Enviar</button></div></form>`;
+  const f=m.querySelector("form"), err=m.querySelector(".bz-err"), cerrar=()=>m.remove();
+  m.querySelectorAll(".bz-tipos button").forEach(b=>b.onclick=()=>{ tipo=b.dataset.t; m.querySelectorAll(".bz-tipos button").forEach(x=>x.setAttribute("aria-pressed",x===b)) });
+  m.querySelector('[data-c="no"]').onclick=cerrar; m.onclick=e=>{ if(e.target===m) cerrar() };
+  f.onsubmit=async e=>{ e.preventDefault(); const texto=f.querySelector("textarea").value.trim(), contacto=f.querySelector("input").value.trim();
+    if(texto.length<3){ err.textContent="Escribí un poco más."; return }
+    const b=f.querySelector('[type="submit"]'); b.disabled=true; b.textContent="Enviando…"; err.textContent="";
+    const datos={tipo,texto,contacto:contacto||null,pagina:(location.pathname+location.search).slice(0,200),nav:navigator.userAgent.slice(0,300),jugador:String(jugadorId()||"").slice(0,60)||null,nombre:String(ls.get("tapa-nombre")||"").slice(0,40)||null};
+    try{
+      if(!TOP_ON) throw new Error("sin base");
+      const r=await fetch(`${SUPA_URL}/rest/v1/buzon`,{method:"POST",headers:{...supaHeaders,Prefer:"return=minimal"},body:JSON.stringify(datos)});
+      if(!r.ok){ const msg=(await r.json().catch(()=>({}))).message||""; throw new Error(msg.includes("despacio")?"despacio":msg.includes("lleno")?"lleno":"error") }
+      if(W3F_KEY&&!W3F_KEY.startsWith("__")) fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
+        body:JSON.stringify({access_key:W3F_KEY,subject:`Juegos Rock · ${BZ_TIPOS.find(t=>t[0]===tipo)[1]}`,from_name:"Juegos Rock",message:texto,contacto:contacto||"(no dejó)",jugador:`${datos.nombre||"?"} #${tagDe(datos.jugador)}`,pagina:datos.pagina})}).catch(()=>{});
+      contar("buzon-"+tipo);
+      f.innerHTML=`<b>¡Gracias! 🤘</b><p style="text-align:center">Nos llegó tu mensaje.${contacto?" Si hace falta, te respondemos.":""}</p><button class="btn" type="button">Cerrar</button>`; f.querySelector("button").onclick=cerrar;
+    }catch(er){ b.disabled=false; b.textContent="Enviar"; err.textContent=er.message==="despacio"?"Ya mandaste varios mensajes. Probá en unos minutos.":er.message==="lleno"?"Estamos recibiendo muchos mensajes. Probá más tarde.":"No se pudo enviar. Revisá la conexión y probá de nuevo." }
+  };
+  document.body.appendChild(m); setTimeout(()=>f.querySelector("textarea").focus(),50);
+}
+$("b-buzon").onclick=buzonAbrir;
+// en "Yo", para el moderador: los mensajes que llegaron
+async function buzonModPintar(){
+  const el=$("buzon-mod"); if(!el) return; if(!TOP_ON||!cuentaSesion()){ el.hidden=true; return }
+  let yo=null; try{ yo=await chatRpc("chat_yo") }catch(e){} if(!yo||!yo.mod){ el.hidden=true; return }
+  let l=[]; try{ l=await chatRpc("buzon_lista")||[] }catch(e){ el.hidden=true; return }
+  const nuevos=l.filter(x=>!x.leido).length, abierto=el.querySelector("details")&&el.querySelector("details").open;
+  el.hidden=false;
+  el.innerHTML=`<details${abierto||nuevos?" open":""}><summary>📬 Buzón · ${nuevos?`${nuevos} nuevo${nuevos===1?"":"s"}`:"sin mensajes nuevos"} (${l.length} en total)</summary>`+
+    (l.length?l.map(x=>`<div class="bz-msg${x.leido?"":" nuevo"}" data-id="${x.id}"><small>${esc((BZ_TIPOS.find(t=>t[0]===x.tipo)||["",x.tipo])[1])} · ${esc(new Date(x.creado).toLocaleString("es-AR",{timeZone:"America/Argentina/Buenos_Aires",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))} · ${esc(x.nombre||"sin nombre")}${x.jugador?` #${tagDe(x.jugador)}`:""} · ${esc(x.pagina||"")}</small>
+      <span>${esc(x.texto)}</span>${x.contacto?`<small>Contacto: ${esc(x.contacto)}</small>`:""}<div class="acc"><button class="link" type="button" data-a="leido">${x.leido?"Marcar como nuevo":"Marcar como leído"}</button><button class="link" type="button" data-a="borrar">Borrar</button></div></div>`).join(""):`<p class="aviso">Todavía no llegó ningún mensaje.</p>`)+`</details>`;
+  el.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{ const d=b.closest(".bz-msg"), id=+d.dataset.id, x=l.find(y=>y.id===id);
+    try{ if(b.dataset.a==="leido") await chatRpc("buzon_marcar",{msg:id,leido:!x.leido}); else { if(!confirm("¿Borrar este mensaje?")) return; await chatRpc("buzon_borrar",{msg:id}) } }catch(e){ alert("No se pudo.") }
+    buzonModPintar() });
+}
 
 // Arriba del Top: cómo vas en el torneo de la semana
 let torneoCarga=0;
@@ -6847,7 +6912,7 @@ function yoPintar(){
   const suma=d=>Object.values(r.h[d]||{}).reduce((a,b)=>a+(+b||0),0);
   let rec=0, recDia=null, total=0; for(const d of Object.keys(r.h)){ const p=suma(d); total+=p; if(p>rec){ rec=p; recDia=d } }
   const mil=n=>n.toLocaleString("es-AR");
-  $("yo-record").textContent=mil(rec); $("yo-record-dia").textContent=recDia?(recDia===hoy?"hoy":`el ${fechaCorta(recDia)}`):""; $("yo-hoy-pts").textContent=mil(suma(hoy)); $("yo-total").textContent=mil(total); pestanaRacha(r); requestAnimationFrame(yoAjustar);
+  $("yo-record").textContent=mil(rec); $("yo-record-dia").textContent=recDia?(recDia===hoy?"hoy":`el ${fechaCorta(recDia)}`):""; $("yo-hoy-pts").textContent=mil(suma(hoy)); $("yo-total").textContent=mil(total); pestanaRacha(r); requestAnimationFrame(yoAjustar); buzonModPintar();
   const cal=$("yo-cal"); cal.innerHTML="";
   // 4 semanas, terminando hoy
   for(let k=27;k>=0;k--){
