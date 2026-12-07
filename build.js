@@ -10,6 +10,7 @@
 //   SITE_URL     dirección del sitio, ej. https://juegosrock.com.ar (para Google y para compartir)
 //   GOOGLE_ID    ID de cliente de Google (…apps.googleusercontent.com), para el botón de Google en la página (opcional)
 //   GOATCOUNTER  código de GoatCounter, ej. juegosrock (opcional, para contar visitas)
+//   WEB3FORMS_KEY  clave de acceso de web3forms.com (opcional): manda por mail una copia de cada mensaje del buzón
 const fs = require("fs");
 const path = require("path");
 
@@ -41,6 +42,8 @@ fs.mkdirSync("public");
 
 let base = fs.readFileSync("index.html", "utf8");
 base = base.replace("__SUPA_URL__", url).replace("__SUPA_KEY__", key).replace("__GOOGLE_ID__", googleId);
+// Web3Forms: copia por mail de los mensajes del buzón (opcional; la clave de acceso es pública por diseño)
+base = base.replace("__W3F_KEY__", (process.env.WEB3FORMS_KEY || "").trim().replace(/[^a-z0-9-]/gi, ""));
 base = base.split("__SITE_URL__").join(sitio);
 // ¿De qué tema es?: el juego aparece (y suma al día) recién con 10 temas con frases en frases.json
 let nFrases = 0;
