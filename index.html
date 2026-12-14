@@ -2295,12 +2295,30 @@ async function cuentaEntrar(){
   document.body.appendChild(m);
   if(!await cuentaBotonGoogle(m.querySelector(".g-boton"),()=>{ cerrar(); const bv=$("bienvenida"), n=ls.get("tapa-nombre"); if(bv&&!bv.hidden&&n){ $("in-bienv").value=n; $("f-bienv").requestSubmit() } })){ cerrar(); cuentaRedirigir() }
 }
+// La sesión dura 1 hora y se renueva con el refresh_token, que Supabase cambia en cada uso.
+// - Una sola renovación a la vez (en esta pestaña y entre pestañas): antes el chat, el ranking y la sincronización
+//   renovaban en paralelo con el mismo refresh_token, y Supabase puede dar de baja la sesión cuando ve uno ya usado.
+// - Solo se cierra la sesión si Supabase dice que el refresh_token ya no sirve. Si falla la conexión (el celu
+//   recién despierta, mala señal), la sesión queda guardada y se vuelve a intentar después.
+let cuentaRenovando=null;
 async function cuentaToken(){
   const x=cuentaSesion(); if(!x) return null;
   if(Date.now()<x.vence-60e3) return x.access_token;
-  try{ const r=await fetch(`${SUPA_URL}/auth/v1/token?grant_type=refresh_token`,{method:"POST",headers:supaHeaders,body:JSON.stringify({refresh_token:x.refresh_token})});
-    if(!r.ok) throw 0; const j=await r.json(); cuentaGuardarSesion({...x,access_token:j.access_token,refresh_token:j.refresh_token,vence:Date.now()+j.expires_in*1000}); return j.access_token }
-  catch(e){ return null }
+  if(!cuentaRenovando){
+    const renovar=async()=>{
+      const y=cuentaSesion(); if(!y) return null;
+      if(Date.now()<y.vence-60e3) return y.access_token; // otra pestaña ya la renovó
+      let r; try{ r=await fetch(`${SUPA_URL}/auth/v1/token?grant_type=refresh_token`,{method:"POST",headers:supaHeaders,body:JSON.stringify({refresh_token:y.refresh_token})}) }catch(e){ return null }
+      if(r.ok){ try{ const j=await r.json(); cuentaGuardarSesion({...y,access_token:j.access_token,refresh_token:j.refresh_token,vence:Date.now()+(+j.expires_in||3600)*1000}); return j.access_token }catch(e){ return null } }
+      if(r.status===400||r.status===401||r.status===403){
+        const z=cuentaSesion(); if(z&&z.refresh_token!==y.refresh_token) return Date.now()<z.vence-60e3?z.access_token:null; // la cambió otra pestaña mientras tanto
+        cuentaGuardarSesion(null); cuentaEstado={email:null,listo:false}; contar("sesion-vencida");
+      }
+      return null; // error del servidor: se reintenta después
+    };
+    cuentaRenovando=(navigator.locks&&navigator.locks.request?navigator.locks.request("jr-sesion",renovar):renovar()).finally(()=>{ cuentaRenovando=null });
+  }
+  return cuentaRenovando;
 }
 const cuentaDatosLocales=()=>{ const d={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.startsWith("tapa-")&&!CUENTA_FUERA.test(k)) d[k]=localStorage.getItem(k) } }catch(e){} return d };
 // Junta lo del dispositivo con lo de la cuenta: el nombre y el id del ranking son los de la cuenta; los números, el más alto;
@@ -2344,6 +2362,10 @@ function cuentaRepintar(){
 }
 // volver a la pestaña o a la app (en el celu queda abierta en segundo plano) trae lo que se jugó en el otro dispositivo
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&cuentaEstado.listo) cuentaSubir() });
+// si al abrir no se pudo conectar (sin internet), cuando vuelve la conexión o la pestaña se reintenta, sin pedir que entre de nuevo
+let cuentaReintento=0;
+const cuentaReintentar=()=>{ if(!cuentaEstado.listo&&cuentaSesion()&&!document.hidden&&Date.now()-cuentaReintento>5000){ cuentaReintento=Date.now(); cuentaIniciar() } };
+addEventListener("online",cuentaReintentar); document.addEventListener("visibilitychange",cuentaReintentar); addEventListener("focus",cuentaReintentar);
 addEventListener("focus",()=>{ if(cuentaEstado.listo) cuentaSubir() });
 addEventListener("pageshow",e=>{ if(e.persisted&&cuentaEstado.listo) cuentaSubir() });
 setInterval(()=>{ if(cuentaEstado.listo&&document.visibilityState==="visible") cuentaSubir() },120000);
@@ -2359,7 +2381,7 @@ async function cuentaIniciar(){
     try{ history.replaceState(history.state,"",location.pathname+location.search) }catch(e){}
     CUENTA_HASH="";
   }
-  const t=await cuentaToken(); if(!t){ cuentaGuardarSesion(null); cuentaPintar(); return }
+  const t=await cuentaToken(); if(!t){ cuentaPintar(); return } // sin conexión la sesión queda guardada y se reintenta al volver (ver abajo)
   try{
     const u=await (await fetch(`${SUPA_URL}/auth/v1/user`,{headers:{...supaHeaders,Authorization:`Bearer ${t}`}})).json();
     if(!u||!u.id) throw 0;
@@ -2375,6 +2397,7 @@ async function cuentaSalir(){
 function cuentaPintar(){
   const c=$("cuenta"); if(!c) return; c.hidden=!TOP_ON||!!PREVIA;
   if(cuentaEstado.listo) c.innerHTML=`<b>✓ Conectado con Google</b><span>${esc(cuentaEstado.email||"")} · Tu progreso se guarda en tu cuenta y lo ves en cualquier dispositivo.</span><button class="link" type="button" id="cuenta-salir">Cerrar sesión</button>`;
+  else if(cuentaSesion()) c.innerHTML=`<b>Reconectando con Google…</b><span>Tu sesión sigue guardada. Apenas haya conexión, se sincroniza sola.</span>`;
   else c.innerHTML=`<b>Guardá tu progreso</b><span>Entrá con Google y jugá desde el celular o la compu sin perder tus puntos, rachas ni tu lugar en el ranking.</span><div class="g-boton" id="cuenta-g"></div><button class="btn" type="button" id="cuenta-entrar"${GOOGLE_ON?" hidden":""}>Entrar con Google</button>`;
   const a=$("cuenta-entrar"), b=$("cuenta-salir"); if(a) a.onclick=cuentaRedirigir; if(b) b.onclick=cuentaSalir;
   if(!cuentaEstado.listo&&GOOGLE_ON&&!c.hidden) cuentaBotonGoogle($("cuenta-g")).then(ok=>{ if(!ok&&a) a.hidden=false });
