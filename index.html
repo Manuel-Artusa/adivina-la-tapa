@@ -211,6 +211,9 @@ footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .seguinos{margin-top:22px;background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .seguinos>b{font-family:var(--display);font-weight:400;font-size:1.5rem;line-height:1}
 .torneo-hub{background:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);padding:10px 14px;margin-bottom:4px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.torneo-ganador{flex:1 1 100%;background:var(--tinta);color:var(--crema);margin:-10px -14px 6px;padding:8px 14px;font-size:.92rem}
+.torneo-ganador b{color:var(--papel)}
+.torneo-ganador small{color:#bfb59a;font:500 .75rem var(--mono)}
 .torneo-hub>b{font-family:var(--display);font-weight:400;font-size:1.1rem}
 .torneo-hub span{font-size:.92rem;flex:1 1 260px}
 .torneo-hub .link{font-weight:800}
@@ -2584,9 +2587,11 @@ async function torneoHub(){
   if(!TOP_ON||TODO_ROCK||esPasado()){ el.hidden=true; return }
   if(Date.now()-torneoCarga<60000&&!el.hidden) return; torneoCarga=Date.now();
   try{
-    const l=await topGeneral("torneo",true), mio=jugadorId(), i=l.findIndex(f=>f.jugador===mio), dom=diaSemana(hoyAR())===0;
+    const [l,ant]=await Promise.all([topGeneral("torneo",true),topGeneral("pasado").catch(()=>[])]), mio=jugadorId(), i=l.findIndex(f=>f.jugador===mio), dom=diaSemana(hoyAR())===0;
+    // el campeón de la semana pasada (con sus puntos y el #); si fuiste vos, te felicita
+    const g=ant[0], ganador=g?`<div class="torneo-ganador">🥇 <b>Ganó la semana pasada:</b> ${esc(g.nombre)}${g.jugador?` <small>#${tagDe(g.jugador)}</small>`:""} con ${g.puntos.toLocaleString("es-AR")} pts${g.jugador&&g.jugador===mio?" · <b>¡Fuiste vos! 🎉</b>":""}${ant[1]?` · 2º ${esc(ant[1].nombre)}`:""}${ant[2]?` · 3º ${esc(ant[2].nombre)}`:""}</div>`:"";
     const cuando=dom?"termina hoy a las 23:59":`termina el domingo`;
-    el.innerHTML=`<b>🏆 Torneo de la semana</b><span>${i>=0?`Vas <b>${i+1}º de ${l.length}</b> con <b>${l[i].puntos.toLocaleString("es-AR")} pts</b>`:`${l.length?`Ya juegan ${l.length}. `:""}Cada desafío del día suma`} · ${cuando}${l[0]&&i!==0?` · Puntero: ${esc(l[0].nombre)} (${l[0].puntos.toLocaleString("es-AR")})`:i===0?" · ¡Vas primero! 🔥":""}</span><button class="link" type="button">Ver el torneo →</button>`;
+    el.innerHTML=ganador+`<b>🏆 Torneo de la semana</b><span>${i>=0?`Vas <b>${i+1}º de ${l.length}</b> con <b>${l[i].puntos.toLocaleString("es-AR")} pts</b>`:`${l.length?`Ya juegan ${l.length}. `:""}Cada desafío del día suma`} · ${cuando}${l[0]&&i!==0?` · Puntero: ${esc(l[0].nombre)} (${l[0].puntos.toLocaleString("es-AR")})`:i===0?" · ¡Vas primero! 🔥":""}</span><button class="link" type="button">Ver el torneo →</button>`;
     el.querySelector("button").onclick=()=>{ topTab={t:"general",v:"torneo"}; cargarTop() };
     el.hidden=false;
   }catch(e){ el.hidden=true }
