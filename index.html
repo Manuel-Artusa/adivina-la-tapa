@@ -2491,6 +2491,16 @@ async function cargarTop(){
 }
 // Top general: por jugador, el mejor puntaje de cada desafío diario de cada día, llevado a 0-100 y sumado
 const GEN_ESCALA={diario:100/50,tema:100/6};
+// Supabase devuelve como máximo 1000 filas por pedido: se piden en tandas hasta traer todas
+// (antes el torneo perdía los puntajes del domingo: la semana tenía 1198 y llegaban 1000)
+async function supaFilas(q){
+  const out=[];
+  for(let off=0;off<100000;off+=1000){
+    const r=await fetch(`${SUPA_URL}/rest/v1/${q}&limit=1000&offset=${off}`,{headers:supaHeaders,cache:"no-store"});
+    if(!r.ok) throw new Error(r.status); const l=await r.json(); out.push(...l); if(l.length<1000) break;
+  }
+  return out;
+}
 // Torneo semanal: de lunes a domingo (días de Argentina)
 const lunesDe=dia=>sumarDias(dia,-((diaSemana(dia)+6)%7));
 function rangoTop(rango){
@@ -2502,10 +2512,9 @@ function rangoTop(rango){
 }
 async function topGeneral(rango,todos=false){
   const [desde,hasta]=rangoTop(rango);
-  const r=await fetch(`${SUPA_URL}/rest/v1/puntajes?select=nombre,puntos,modo,genero,dia,jugador&dia=gte.${desde}&dia=lte.${hasta}&modo=in.(${DIARIOS.join(",")})&limit=10000`,{headers:supaHeaders});
-  if(!r.ok) throw new Error(r.status);
+  const filas=await supaFilas(`puntajes?select=nombre,puntos,modo,genero,dia,jugador&dia=gte.${desde}&dia=lte.${hasta}&modo=in.(${DIARIOS.join(",")})&order=id.asc`);
   const mejor=new Map(), nombres=new Map();
-  for(const f of await r.json()){
+  for(const f of filas){
     const esDiario=f.modo==="diario"||f.modo==="tema"||f.genero==="diario";
     if(!esDiario) continue;
     const quien=quienEs(f); if(!nombres.has(quien)) nombres.set(quien,{nombre:f.nombre,jugador:f.jugador});
@@ -5859,10 +5868,9 @@ function placaGrillaDia(dia){
   return c;
 }
 async function topDia(dia){
-  const r=await fetch(`${SUPA_URL}/rest/v1/puntajes?select=nombre,puntos,modo,genero,dia,jugador&dia=eq.${dia}&modo=in.(${DIARIOS.join(",")})&limit=5000`,{headers:supaHeaders});
-  if(!r.ok) return [];
+  let filas; try{ filas=await supaFilas(`puntajes?select=nombre,puntos,modo,genero,dia,jugador&dia=eq.${dia}&modo=in.(${DIARIOS.join(",")})&order=id.asc`) }catch(e){ return [] }
   const mejor=new Map(), nombres=new Map();
-  for(const f of await r.json()){
+  for(const f of filas){
     if(!(f.modo==="diario"||f.modo==="tema"||f.genero==="diario")) continue;
     const q=quienEs(f); if(!nombres.has(q)) nombres.set(q,{nombre:f.nombre,jugador:f.jugador});
     const k=q+"|"+f.modo, p=Math.round(Math.min(f.modo==="grilla"?120:100,f.puntos*(f.genero==="todos"?(GEN_ESCALA[f.modo]||1):1)));
@@ -6706,9 +6714,8 @@ async function hubTop1(){
   if(!TOP_ON||esPasado()||(TOP1.dia===hoyAR()&&Date.now()-TOP1.t<60e3)) return;
   TOP1.t=Date.now();
   try{
-    const dia=hoyAR(), r=await fetch(`${SUPA_URL}/rest/v1/puntajes?select=modo,nombre,jugador&dia=eq.${dia}&genero=eq.diario&modo=in.(${DIARIOS.join(",")})&order=puntos.desc,created_at.asc&limit=2000`,{headers:supaHeaders});
-    if(!r.ok) return;
-    const primero=new Map(); for(const f of await r.json()) if(!primero.has(f.modo)) primero.set(f.modo,f);
+    const dia=hoyAR(), filas=await supaFilas(`puntajes?select=modo,nombre,jugador&dia=eq.${dia}&genero=eq.diario&modo=in.(${DIARIOS.join(",")})&order=puntos.desc,created_at.asc,id.asc`);
+    const primero=new Map(); for(const f of filas) if(!primero.has(f.modo)) primero.set(f.modo,f);
     const yo=jugadorId(); TOP1.dia=dia; TOP1.modos=new Set([...primero].filter(([,f])=>quienEs(f)===yo).map(([m])=>m));
     if(vista==="inicio") pintar();
   }catch(e){}
