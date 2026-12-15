@@ -4412,7 +4412,7 @@ const pioListas=()=>PIO_DATOS||(PIO_DATOS=fetch("/frases-piojos.json?v="+Date.no
 function pioPartir(f){ const m=String(f).match(/^(.*?)\[([^\]]+)\](.*)$/); return m?{antes:m[1],palabra:m[2].trim(),despues:m[3]}:null }
 async function pioFrases(){
   const d=await pioListas(), out=[];
-  for(const x of d.temas||[]) if(!(x.desde&&hoyAR()<x.desde)) for(const f of x.frases||[]){ const p=pioPartir(f); if(p&&p.palabra) out.push({tema:x.tema,disco:x.disco||"",opciones:(x.opciones||[]).filter(Boolean),...p,k:norm(x.tema)+"|"+norm(f)}) }
+  for(const x of d.temas||[]) if(!(x.desde&&hoyAR()<x.desde)) for(const f of x.frases||[]){ const p=pioPartir(f); if(p&&p.palabra) out.push({tema:x.tema,desde:x.desde||"",disco:x.disco||"",opciones:(x.opciones||[]).filter(Boolean),...p,k:norm(x.tema)+"|"+norm(f)}) }
   return out;
 }
 const pioNorm=t=>norm(t).replace(/\s+/g,"");
@@ -4421,6 +4421,23 @@ function pioCab(){
   else cabecera("Racha",PIO.racha,"Récord",ls.get("tapa-piojos-rec")||0);
 }
 function pioLimpiar(){ $("pio-sig").hidden=true; $("pio-msg").textContent=""; $("pio-pistas").innerHTML=""; $("pio-ops").innerHTML="" }
+// Desde el 16/12 el del día es una rueda: salen todos los temas sin repetir (5 por día) y recién ahí se vuelve a empezar.
+// Antes se sorteaban 5 cada día sin mirar los anteriores y un tema volvía a los pocos días.
+// Cada vuelta usa los temas que ya estaban cargados cuando arrancó (los nuevos entran en la vuelta siguiente),
+// y los que salieron en la segunda mitad de una vuelta van al final de la siguiente (así ningún tema vuelve enseguida).
+const PIO_RUEDA_DESDE="2026-12-16";
+function pioRueda(fs,dia){
+  const unicos=[...new Map(fs.slice().sort((a,b)=>a.k.localeCompare(b.k)).map(x=>[norm(x.tema),x])).values()];
+  let S=PIO_RUEDA_DESDE, n=0, antes=new Set();
+  for(let vuelta=0;vuelta<500;vuelta++){
+    const pool=unicos.filter(x=>(x.desde||"")<=S), L=Math.max(1,Math.floor(pool.length/PIO_DIA)), fin=sumarDias(S,L);
+    let orden=mezR(pool,semillaRng(hashStr("piojos-rueda-"+n)));
+    orden=[...orden.filter(x=>!antes.has(norm(x.tema))),...orden.filter(x=>antes.has(norm(x.tema)))];
+    if(dia<fin){ const i=Math.round((Date.parse(dia)-Date.parse(S))/864e5); return orden.slice(i*PIO_DIA,i*PIO_DIA+PIO_DIA) }
+    antes=new Set(orden.slice(Math.ceil(L/2)*PIO_DIA,L*PIO_DIA).map(x=>norm(x.tema))); S=fin; n++; // los de la segunda mitad van al final de la vuelta siguiente
+  }
+  return [];
+}
 async function pioIniciar(){
   modoInicial("piojos"); pioLimpiar(); PIO.j=null; PIO.dia=diaSel(); $("pio-frase").textContent="Cargando…";
   const fs=await pioFrases();
@@ -4432,7 +4449,8 @@ async function pioIniciar(){
   if(h){ $("pio-frase").textContent="Desafío de hoy completo"; $("pio-msg").textContent=yaJugado(h); cabecera(`Del día #${nDia()}`,"✓","Puntos",h.puntos); return }
   // las 5 frases del día: iguales para todos, de temas distintos
   PIO.rng=rngDia("piojos"); const vistos=new Set();
-  PIO.cola=mezR(fs.slice().sort((a,b)=>a.k.localeCompare(b.k)),PIO.rng).filter(x=>{ const t=norm(x.tema); if(vistos.has(t)) return false; vistos.add(t); return true }).slice(0,PIO_DIA);
+  if(PIO.dia>=PIO_RUEDA_DESDE) PIO.cola=pioRueda(fs,PIO.dia);
+  else PIO.cola=mezR(fs.slice().sort((a,b)=>a.k.localeCompare(b.k)),PIO.rng).filter(x=>{ const t=norm(x.tema); if(vistos.has(t)) return false; vistos.add(t); return true }).slice(0,PIO_DIA);
   pioNuevo();
 }
 function pioPintar(estado){
