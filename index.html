@@ -4421,23 +4421,27 @@ function pioCab(){
   else cabecera("Racha",PIO.racha,"Récord",ls.get("tapa-piojos-rec")||0);
 }
 function pioLimpiar(){ $("pio-sig").hidden=true; $("pio-msg").textContent=""; $("pio-pistas").innerHTML=""; $("pio-ops").innerHTML="" }
+// Rueda de los desafíos del día: salen todos los elementos sin repetir ("porDia" por día) y recién ahí se vuelve a empezar.
+// Cada vuelta usa los que ya estaban cuando arrancó (los que tienen "desde" posterior entran en la siguiente) y los que
+// salieron en la segunda mitad de una vuelta van al final de la siguiente (así ninguno vuelve enseguida).
+function ruedaDia(items,clave,dia,porDia,inicio,semilla){
+  const unicos=[...new Map(items.slice().sort((a,b)=>clave(a).localeCompare(clave(b))).map(x=>[clave(x),x])).values()];
+  let S=inicio, n=0, antes=new Set();
+  for(let vuelta=0;vuelta<1000;vuelta++){
+    const pool=unicos.filter(x=>(x.desde||"")<=S), L=Math.max(1,Math.floor(pool.length/porDia)), fin=sumarDias(S,L);
+    let orden=mezR(pool,semillaRng(hashStr(semilla+"-"+n)));
+    orden=[...orden.filter(x=>!antes.has(clave(x))),...orden.filter(x=>antes.has(clave(x)))];
+    if(dia<fin){ const i=Math.round((Date.parse(dia)-Date.parse(S))/864e5); return orden.slice(i*porDia,i*porDia+porDia) }
+    antes=new Set(orden.slice(Math.ceil(L/2)*porDia,L*porDia).map(clave)); S=fin; n++;
+  }
+  return [];
+}
 // Desde el 16/12 el del día es una rueda: salen todos los temas sin repetir (5 por día) y recién ahí se vuelve a empezar.
 // Antes se sorteaban 5 cada día sin mirar los anteriores y un tema volvía a los pocos días.
 // Cada vuelta usa los temas que ya estaban cargados cuando arrancó (los nuevos entran en la vuelta siguiente),
 // y los que salieron en la segunda mitad de una vuelta van al final de la siguiente (así ningún tema vuelve enseguida).
 const PIO_RUEDA_DESDE="2026-12-16";
-function pioRueda(fs,dia){
-  const unicos=[...new Map(fs.slice().sort((a,b)=>a.k.localeCompare(b.k)).map(x=>[norm(x.tema),x])).values()];
-  let S=PIO_RUEDA_DESDE, n=0, antes=new Set();
-  for(let vuelta=0;vuelta<500;vuelta++){
-    const pool=unicos.filter(x=>(x.desde||"")<=S), L=Math.max(1,Math.floor(pool.length/PIO_DIA)), fin=sumarDias(S,L);
-    let orden=mezR(pool,semillaRng(hashStr("piojos-rueda-"+n)));
-    orden=[...orden.filter(x=>!antes.has(norm(x.tema))),...orden.filter(x=>antes.has(norm(x.tema)))];
-    if(dia<fin){ const i=Math.round((Date.parse(dia)-Date.parse(S))/864e5); return orden.slice(i*PIO_DIA,i*PIO_DIA+PIO_DIA) }
-    antes=new Set(orden.slice(Math.ceil(L/2)*PIO_DIA,L*PIO_DIA).map(x=>norm(x.tema))); S=fin; n++; // los de la segunda mitad van al final de la vuelta siguiente
-  }
-  return [];
-}
+function pioRueda(fs,dia){ return ruedaDia(fs,x=>norm(x.tema),dia,PIO_DIA,PIO_RUEDA_DESDE,"piojos-rueda") }
 async function pioIniciar(){
   modoInicial("piojos"); pioLimpiar(); PIO.j=null; PIO.dia=diaSel(); $("pio-frase").textContent="Cargando…";
   const fs=await pioFrases();
@@ -4520,7 +4524,8 @@ async function cpiIniciar(){
   // primero todo lo que ya está en el juego (con sus opciones); después lo del borrador de este navegador.
   // Si el borrador tiene la misma frase, se queda la del juego (que puede traer opciones nuevas); si la palabra
   // tapada es la misma, conserva las opciones que no se cargaron acá. Así el archivo siempre trae todo.
-  for(const x of d.temas||[]) if(x&&x.tema&&x.frases&&x.frases.length) CPI.frases.set(norm(x.tema),{tema:x.tema,disco:x.disco||"",frases:x.frases,...(x.opciones&&x.opciones.length?{opciones:x.opciones}:{})});
+  CPI.publicados=new Set((d.temas||[]).filter(x=>x&&x.tema).map(x=>norm(x.tema)));
+  for(const x of d.temas||[]) if(x&&x.tema&&x.frases&&x.frases.length) CPI.frases.set(norm(x.tema),{tema:x.tema,disco:x.disco||"",frases:x.frases,...(x.opciones&&x.opciones.length?{opciones:x.opciones}:{}),...(x.desde?{desde:x.desde}:{})});
   for(const x of ls.get("tapa-piojos-borrador")||[]){
     if(!x||!x.tema||!x.frases||!x.frases.length) continue;
     const k=norm(x.tema), srv=CPI.frases.get(k);
@@ -4531,7 +4536,7 @@ async function cpiIniciar(){
   }
   cpiPintar();
 }
-function cpiJson(){ return JSON.stringify({temas:[...CPI.frases.values()].sort((a,b)=>a.tema.localeCompare(b.tema,"es"))},null,1)+"\n" }
+function cpiJson(){ return JSON.stringify({temas:[...CPI.frases.values()].map(x=>x.desde||(CPI.publicados&&CPI.publicados.has(norm(x.tema)))?x:{...x,desde:manianaAR()}).sort((a,b)=>a.tema.localeCompare(b.tema,"es"))},null,1)+"\n" }
 function cpiGuardarBorrador(){ ls.set("tapa-piojos-borrador",[...CPI.frases.values()]) }
 function cpiPintar(){
   const q=norm($("cpi-buscar").value), faltan=$("cpi-faltan").checked, n=CPI.frases.size;
@@ -4765,9 +4770,9 @@ $("abre-sig").onclick=abrNuevo;
 const LET_BANDAS={redondos:"Patricio Rey y sus Redonditos de Ricota",indio:"Indio Solari"};
 // Cómo se muestra cada banda (los discos del Indio son con Los Fundamentalistas del Aire Acondicionado)
 const LET_NOMBRE={redondos:"Patricio Rey y sus Redonditos de Ricota",indio:"Indio Solari y los Fundamentalistas del Aire Acondicionado"};
-const LET_DIA=3, LET_PTS=[100,70,40,20], LET_MAX=4;
+const LET_DIA=3, LET_PTS=[100,70,40,20], LET_MAX=4, LET_RUEDA_DESDE="2026-12-16";
 const LET={j:null,racha:0,modo:"libre",rng:Math.random,lista:[],ronda:0,pts:[],sugAct:-1};
-let FRASES=null;
+let FRASES=null, FRASES_TODAS=null;
 // Cada tema: {tema, disco, banda, frases:[...]} (también acepta el formato viejo de una sola "frase")
 // (sin frases repetidas dentro del mismo tema)
 const letFrasesDe=x=>(Array.isArray(x.frases)?x.frases:x.frase?[x.frase]:[]).map(f=>String(f).trim()).filter((f,i,a)=>f&&a.findIndex(g=>norm(g)===norm(f))===i).slice(0,LET_MAX);
@@ -4780,7 +4785,7 @@ const frasesListas=(async()=>{ try{ const r=await fetch("/frases.json",{cache:"n
   (d.instrumentales||[]).forEach(x=>x&&x.tema&&INSTR.add(letClave(x.banda,x.tema)));
   const ts=(d.temas||d.frases||[]).filter(x=>x&&x.tema&&letFrasesDe(x).length);
   ts.filter(letEsInstr).forEach(x=>INSTR.add(letClave(x.banda,x.tema)));
-  FRASES=ts.filter(x=>!INSTR.has(letClave(x.banda,x.tema))) } }catch(e){} if(!FRASES) FRASES=[] })();
+  FRASES_TODAS=ts.filter(x=>!INSTR.has(letClave(x.banda,x.tema))); FRASES=FRASES_TODAS.filter(x=>!(x.desde&&hoyAR()<x.desde)) } }catch(e){} if(!FRASES) FRASES=FRASES_TODAS=[] })();
 // Todos los temas de los discos de los Redondos y del Indio que hay en discos.json (sin los instrumentales)
 function letTemas(conInstr=false){
   const out=[], vistos=new Set();
@@ -4811,7 +4816,9 @@ async function letIniciar(){
   const h=diaHecho("letra");
   LET.modo="diario";
   if(h){ LET.j=null; letAviso("Desafío de hoy completo"); $("let-msg").textContent=yaJugado(h); cabecera(`Del día #${nDia()}`,"✓","Puntos",h.puntos); return }
-  LET.rng=rngDia("letra"); LET.lista=mezR(FRASES,LET.rng).slice(0,LET_DIA); LET.ronda=0; LET.pts=[];
+  LET.rng=rngDia("letra"); LET.ronda=0; LET.pts=[];
+  // desde el 16/12, rueda sin repetir temas (antes se sorteaban 3 por día sin mirar los anteriores)
+  LET.lista=diaSel()>=LET_RUEDA_DESDE?ruedaDia(FRASES,x=>letClave(x.banda,x.tema),diaSel(),LET_DIA,LET_RUEDA_DESDE,"letra-rueda"):mezR(FRASES,LET.rng).slice(0,LET_DIA);
   letNuevo();
 }
 function letNuevo(){
@@ -4934,17 +4941,22 @@ async function fraIniciar(){
   FRA.temas=letTemas(true);
   if(!FRA.temas.length){ $("fra-cuenta").textContent="No pude cargar los temas (falta discos.json)."; return }
   FRA.frases=new Map(); FRA.instr=new Set([...INSTR,...(ls.get("tapa-frases-instr")||[])]);
-  for(const x of [...FRASES,...(ls.get("tapa-frases-borrador")||[])]){
+  FRA.publicados=new Set((FRASES_TODAS||[]).map(x=>fraClave({banda:x.banda||"redondos",tema:x.tema})));
+  const desdeDe=new Map((FRASES_TODAS||[]).filter(x=>x.desde).map(x=>[fraClave({banda:x.banda||"redondos",tema:x.tema}),x.desde]));
+  for(const x of [...(FRASES_TODAS||[]),...(ls.get("tapa-frases-borrador")||[])]){
     const fs=x&&x.tema?letFrasesDe(x):[];
     if(!fs.length) continue;
     if(letEsInstr(x)){ FRA.instr.add(fraClave(x)); continue }
-    FRA.frases.set(fraClave({banda:x.banda||"redondos",tema:x.tema}),{tema:x.tema,disco:x.disco||"",banda:x.banda||"redondos",frases:fs});
+    const kf=fraClave({banda:x.banda||"redondos",tema:x.tema});
+    FRA.frases.set(kf,{tema:x.tema,disco:x.disco||"",banda:x.banda||"redondos",frases:fs,...(desdeDe.get(kf)?{desde:desdeDe.get(kf)}:{})});
   }
   FRA.instr.forEach(k=>FRA.frases.delete(k));
   fraPintar();
 }
+// los temas que todavía no están publicados entran al juego mañana (así no cambia el desafío de hoy)
+const manianaAR=()=>sumarDias(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date()),1);
 function fraJson(){
-  const lista=[...FRA.frases.values()].sort((a,b)=>a.banda.localeCompare(b.banda)||(a.disco||"").localeCompare(b.disco||"")||a.tema.localeCompare(b.tema));
+  const lista=[...FRA.frases.values()].map(x=>x.desde||(FRA.publicados&&FRA.publicados.has(fraClave(x)))?x:{...x,desde:manianaAR()}).sort((a,b)=>a.banda.localeCompare(b.banda)||(a.disco||"").localeCompare(b.disco||"")||a.tema.localeCompare(b.tema));
   const instr=FRA.temas.filter(x=>FRA.instr.has(fraClave(x))).map(x=>({tema:x.t,disco:x.disco,banda:x.banda}));
   return JSON.stringify({temas:lista,instrumentales:instr},null,1)+"\n";
 }
