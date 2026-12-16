@@ -67,7 +67,7 @@ base = base.replace("__PIOJOS_ON__", piojosOn ? "1" : "0");
 if (!piojosOn) seo.piojos.noindex = true;
 if (!letraOn) seo.letra.noindex = true;
 // Microsoft Clarity (opcional): mapas de calor y grabaciones de sesiones, con los textos que escribe la gente tapados
-const clarity = (process.env.CLARITY_ID || "").trim().replace(/[^a-z0-9]/gi, "");
+const clarity = (process.env.CLARITY_ID || "zu0n8wezik").trim().replace(/[^a-z0-9]/gi, ""); // id del proyecto de Juegos Rock (es público: va en la página)
 const analytics = (goat ? `<script data-goatcounter="https://${goat}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>` : "") +
   (clarity ? `\n<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${clarity}");</script>` : "");
 if (analytics) base = base.replace("<!--ANALYTICS-->", analytics);
