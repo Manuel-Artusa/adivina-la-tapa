@@ -10,6 +10,7 @@
 //   SITE_URL     dirección del sitio, ej. https://juegosrock.com.ar (para Google y para compartir)
 //   GOOGLE_ID    ID de cliente de Google (…apps.googleusercontent.com), para el botón de Google en la página (opcional)
 //   GOATCOUNTER  código de GoatCounter, ej. juegosrock (opcional, para contar visitas)
+//   CLARITY_ID   id de proyecto de Microsoft Clarity (opcional): mapas de calor y grabaciones de sesiones
 //   WEB3FORMS_KEY  clave de acceso de web3forms.com (opcional): manda por mail una copia de cada mensaje del buzón
 const fs = require("fs");
 const path = require("path");
@@ -65,10 +66,11 @@ const piojosOn = nPiojos >= 20;
 base = base.replace("__PIOJOS_ON__", piojosOn ? "1" : "0");
 if (!piojosOn) seo.piojos.noindex = true;
 if (!letraOn) seo.letra.noindex = true;
-if (goat) {
-  base = base.replace("<!--ANALYTICS-->",
-    `<script data-goatcounter="https://${goat}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>`);
-}
+// Microsoft Clarity (opcional): mapas de calor y grabaciones de sesiones, con los textos que escribe la gente tapados
+const clarity = (process.env.CLARITY_ID || "").trim().replace(/[^a-z0-9]/gi, "");
+const analytics = (goat ? `<script data-goatcounter="https://${goat}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>` : "") +
+  (clarity ? `\n<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${clarity}");</script>` : "");
+if (analytics) base = base.replace("<!--ANALYTICS-->", analytics);
 
 // Texto visible por página (el mismo que arma la página al navegar)
 function bloque(id) {
@@ -181,6 +183,7 @@ console.log([
   url && key ? "top activado" : "sin top",
   sitio ? "SITE_URL " + sitio : "sin SITE_URL",
   goat ? "contador de visitas activado" : "sin contador",
+  clarity ? "Clarity activado" : "sin Clarity",
   fs.existsSync("discos.json") ? "con discos.json" : "sin discos.json",
   `${nFrases} temas con frases (¿De qué tema es? ${letraOn ? "activado" : "oculto hasta tener 10"})`,
   `${nPiojos} frases de Los Piojos (Completá la letra ${piojosOn ? "activado" : "oculto hasta tener 20"})`,
