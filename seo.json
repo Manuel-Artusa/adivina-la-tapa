@@ -194,10 +194,10 @@
   "top": {
     "ruta": "/ranking/",
     "titulo": "Ranking de los desafíos de rock del día | Juegos Rock",
-    "descripcion": "Ranking general y por juego de los desafíos diarios de Juegos Rock. Mirá quién sacó más puntos hoy y en los últimos 7 días.",
+    "descripcion": "Ranking general y por juego de los desafíos diarios de Juegos Rock. Mirá quién sacó más puntos hoy y quién va ganando el torneo de la semana.",
     "h": "Ranking",
     "texto": [
-      "El ranking general suma los desafíos del día: cada uno vale hasta 100 puntos (la Grilla rockera, hasta 120 si la hacés en 45 segundos). También hay un ranking de cada desafío y uno de los últimos 7 días."
+      "El ranking general suma los desafíos del día: cada uno vale hasta 100 puntos. También está el torneo de la semana, de lunes a domingo, y un ranking de cada desafío."
     ]
   },
   "yo": {
