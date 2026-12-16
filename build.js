@@ -130,7 +130,7 @@ for (const [id, P] of Object.entries(seo)) {
 
 // Páginas por banda (/banda/<nombre>/) y el índice /bandas/: discografía, tapas, temas y un minijuego (ver bandas.js)
 let paginasBandas = [];
-try { paginasBandas = require("./bandas.js")({ base, sitio, hoy, goat }) } catch (e) { console.warn("Aviso: no se pudieron armar las páginas de bandas:", e.message) }
+try { paginasBandas = require("./bandas.js")({ base, sitio, hoy, goat, clarity }) } catch (e) { console.warn("Aviso: no se pudieron armar las páginas de bandas:", e.message) }
 
 // Mapa del sitio y reglas para buscadores
 const urls = Object.values(seo).filter(p => !p.noindex).map(p =>
