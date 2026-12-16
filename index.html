@@ -211,6 +211,8 @@ footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .seguinos{margin-top:22px;background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .seguinos>b{font-family:var(--display);font-weight:400;font-size:1.5rem;line-height:1}
 .torneo-hub{background:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);padding:10px 14px;margin-bottom:4px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.top-mas{display:block;margin:12px auto 0;font-size:.95rem!important;padding:8px 16px!important}
+.top-yo{text-align:center;margin:10px 0 0;font-size:.92rem}
 .torneo-ganador{flex:1 1 100%;background:var(--tinta);color:var(--crema);margin:-10px -14px 6px;padding:8px 14px;font-size:.92rem}
 .torneo-ganador b{color:var(--papel)}
 .torneo-ganador small{color:#bfb59a;font:500 .75rem var(--mono)}
@@ -2485,6 +2487,18 @@ function topChips(){
     :(v&&v[2]?"Desafío de hoy, igual para todos. Hasta 100 puntos.":cfg.d);
   return {cfg,v};
 }
+// El top muestra los primeros 20; si hay más, "Ver todos" despliega el resto. Si estás más abajo, te avisa en qué puesto vas.
+const TOP_VISIBLES=20;
+function mostrarTop(cont,filas,yo,u,vacio){
+  if(!filas.length){ cont.innerHTML=vacio; return }
+  const mio=jugadorId(), i=filas.findIndex(f=>f.jugador?f.jugador===mio:f.nombre===yo);
+  const pintar=todos=>{
+    const vis=todos?filas:filas.slice(0,TOP_VISIBLES), resto=filas.length-vis.length;
+    cont.innerHTML=filasTop(vis,yo,u)+(resto>0?`${i>=TOP_VISIBLES?`<p class="top-yo">Vos estás <b>${i+1}º</b> con <b>${filas[i].puntos} ${u}</b></p>`:""}<button class="btn sec top-mas" type="button">Ver todos (${filas.length} jugadores)</button>`:"");
+    const b=cont.querySelector(".top-mas"); if(b) b.onclick=()=>{ pintar(true); const yoLi=cont.querySelector("li.yo"); if(yoLi&&i>=TOP_VISIBLES) yoLi.scrollIntoView({block:"center",behavior:"smooth"}) };
+  };
+  pintar(false);
+}
 function filasTop(rows,yo,u){
   const mio=jugadorId();
   return rows.length?`<ol class="ranking">${rows.map((f,i)=>`<li class="${(f.jugador?f.jugador===mio:f.nombre===yo)?"yo":""}"><span class="pos">${i+1}</span><span class="nom">${esc(f.nombre)}${f.jugador?`<span class="tag">#${tagDe(f.jugador)}</span>`:""}</span><span class="pts">${f.puntos} <small>${u}</small></span></li>`).join("")}</ol>`:"";
@@ -2497,9 +2511,9 @@ async function cargarTop(){
   const pedido=JSON.stringify(topTab), yo=ls.get("tapa-nombre");
   try{
     if(cfg.general){
-      const filas=await topGeneral(topTab.v);
+      const filas=await topGeneral(topTab.v,true);
       if(JSON.stringify(topTab)!==pedido) return;
-      cont.innerHTML=filasTop(filas,yo,"pts")||`<p class="aviso">Todavía nadie jugó los desafíos ${topTab.v==="hoy"?"de hoy":topTab.v==="pasado"?"de la semana pasada":"de esta semana"}. ¡Sé el primero!</p>`;
+      mostrarTop(cont,filas,yo,"pts",`<p class="aviso">Todavía nadie jugó los desafíos ${topTab.v==="hoy"?"de hoy":topTab.v==="pasado"?"de la semana pasada":"de esta semana"}. ¡Sé el primero!</p>`);
       return;
     }
     const hoy=cfg.hoy||(v&&v[2]), u=(v&&v[3])||cfg.u;
@@ -2507,21 +2521,21 @@ async function cargarTop(){
     if(hoy) filtro+=`&dia=eq.${hoyAR()}`;
     if(cfg.vars) filtro+=`&genero=eq.${topTab.v}`;
     if(cfg.genero) filtro+=`&genero=eq.${cfg.genero}`;
-    const r=await fetch(`${SUPA_URL}/rest/v1/puntajes?select=nombre,puntos,jugador&${filtro}&order=puntos.desc,created_at.asc&limit=300`,{headers:supaHeaders});
-    if(!r.ok) throw new Error(r.status);
+    // del día: todos los puntajes (en tandas); de siempre: los 3000 mejores
+    const filasR=await supaFilas(`puntajes?select=nombre,puntos,jugador&${filtro}&order=puntos.desc,created_at.asc,id.asc`,hoy?100000:3000);
     if(JSON.stringify(topTab)!==pedido) return;
     const vistos=new Set(), filas=[];
-    for(const f of await r.json()){ const k=quienEs(f); if(vistos.has(k)) continue; vistos.add(k); filas.push(f); if(filas.length>=20) break }
-    cont.innerHTML=filasTop(filas,yo,u)||`<p class="aviso">${hoy?"Nadie jugó hoy todavía. ¡Sé el primero!":"Todavía no hay puntajes acá. ¡Sé el primero!"}</p>`;
+    for(const f of filasR){ const k=quienEs(f); if(vistos.has(k)) continue; vistos.add(k); filas.push(f) }
+    mostrarTop(cont,filas,yo,u,`<p class="aviso">${hoy?"Nadie jugó hoy todavía. ¡Sé el primero!":"Todavía no hay puntajes acá. ¡Sé el primero!"}</p>`);
   }catch(e){ cont.innerHTML=`<p class="aviso">No pude cargar el top. Probá recargar.</p>` }
 }
 // Top general: por jugador, el mejor puntaje de cada desafío diario de cada día, llevado a 0-100 y sumado
 const GEN_ESCALA={diario:100/50,tema:100/6};
 // Supabase devuelve como máximo 1000 filas por pedido: se piden en tandas hasta traer todas
 // (antes el torneo perdía los puntajes del domingo: la semana tenía 1198 y llegaban 1000)
-async function supaFilas(q){
+async function supaFilas(q,max=100000){
   const out=[];
-  for(let off=0;off<100000;off+=1000){
+  for(let off=0;off<max;off+=1000){
     const r=await fetch(`${SUPA_URL}/rest/v1/${q}&limit=1000&offset=${off}`,{headers:supaHeaders,cache:"no-store"});
     if(!r.ok) throw new Error(r.status); const l=await r.json(); out.push(...l); if(l.length<1000) break;
   }
