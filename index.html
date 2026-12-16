@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Seguridad: la página solo puede cargar código y datos de ella misma y de los servicios que usa (iTunes, Supabase, Google Fonts, GoatCounter, Wikipedia) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://itunes.apple.com https://*.apple.com https://gc.zgo.at https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://api.web3forms.com https://*.supabase.co https://*.goatcounter.com https://itunes.apple.com https://es.wikipedia.org https://www.wikidata.org https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://itunes.apple.com https://*.apple.com https://gc.zgo.at https://www.clarity.ms https://*.clarity.ms https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.clarity.ms https://c.bing.com https://api.web3forms.com https://*.supabase.co https://*.goatcounter.com https://itunes.apple.com https://es.wikipedia.org https://www.wikidata.org https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 // Dirección oficial: si alguien entra por la de Render, lo manda a la oficial y se lleva sus datos
@@ -888,9 +888,9 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
 <aside class="chat-panel" id="chat-panel" aria-label="Chat rockero" hidden>
   <div class="chat-cab"><b>💬 Chat rockero</b><button class="chat-x" type="button" id="chat-cerrar" aria-label="Cerrar el chat">✕</button></div>
   <div class="chat-reglas"><b>🚫 Prohibido spoilear</b><span>Nada de respuestas de los desafíos del día: tapas, temas, bandas ni pistas. <b>El que spoilea queda baneado.</b> Sin insultos, links ni spam.</span></div>
-  <div class="chat-lista" id="chat-lista" aria-live="polite"><p class="aviso">Cargando…</p></div>
+  <div class="chat-lista" id="chat-lista" data-clarity-mask="true" aria-live="polite"><p class="aviso">Cargando…</p></div>
   <form class="chat-form" id="chat-form" autocomplete="off" hidden>
-    <input id="chat-in" maxlength="300" placeholder="Escribí (sin spoilers)" autocomplete="off">
+    <input id="chat-in" data-clarity-mask="true" maxlength="300" placeholder="Escribí (sin spoilers)" autocomplete="off">
     <button class="btn" type="submit">Enviar</button>
   </form>
   <p class="chat-pie" id="chat-pie"></p>
@@ -911,7 +911,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
     <button id="t-todo" data-v="todo" aria-pressed="false" hidden>Todo el rock<small>libre</small></button>
   </nav>
 
-  <div class="quien" id="quien" hidden><span>Jugás como <b id="quien-n"></b></span><button class="link" id="b-cambiar" type="button">Cambiar nombre</button></div>
+  <div class="quien" id="quien" data-clarity-mask="true" hidden><span>Jugás como <b id="quien-n"></b></span><button class="link" id="b-cambiar" type="button">Cambiar nombre</button></div>
 
   <button class="link volver" type="button" id="volver-tapa" hidden>← Inicio</button>
   <section id="v-juego" class="juego">
@@ -1287,7 +1287,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
 
   <section id="v-yo" class="sub" hidden>
     <h2>Tus números</h2>
-    <div class="cuenta" id="cuenta" hidden></div>
+    <div class="cuenta" id="cuenta" data-clarity-mask="true" hidden></div>
     <div class="yo-grandes">
       <div><b id="yo-racha">0</b><span>días de racha</span></div>
       <div><b id="yo-mejor">0</b><span>mejor racha</span></div>
@@ -1363,7 +1363,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
     <form class="card" id="f-bienv">
       <h2 id="bv-tit">¿Cómo te llamás?</h2>
       <p>Tu nombre va a aparecer en el top diario. Todos juegan los mismos 10 discos por día.</p>
-      <div class="nombre"><input id="in-bienv" maxlength="20" placeholder="Tu nombre o apodo" autocomplete="nickname"><button class="btn" type="submit">Jugar</button></div>
+      <div class="nombre"><input id="in-bienv" data-clarity-mask="true" maxlength="20" placeholder="Tu nombre o apodo" autocomplete="nickname"><button class="btn" type="submit">Jugar</button></div>
       <div class="err" id="bv-err"></div>
       <p class="bv-google" id="bv-google" hidden>¿Ya jugaste en otro dispositivo? <button class="link" type="button" id="bv-google-b">Entrá con Google</button> y seguí con tus puntos.</p>
     </form>
@@ -2576,7 +2576,7 @@ setTimeout(async()=>{ try{ if(!("serviceWorker" in navigator)||!("PushManager" i
 const BZ_TIPOS=[["sugerencia","💡 Sugerencia"],["error","🐞 Algo anda mal"],["otro","💬 Otra cosa"]];
 function buzonAbrir(){
   const m=document.createElement("div"); m.className="g-modal"; let tipo="sugerencia";
-  m.innerHTML=`<form class="g-caja bz-caja"><b>Escribinos</b><p>¿Tenés una idea, encontraste un error o querés decirnos algo? Lo leemos todo.</p>
+  m.setAttribute("data-clarity-mask","true"); m.innerHTML=`<form class="g-caja bz-caja"><b>Escribinos</b><p>¿Tenés una idea, encontraste un error o querés decirnos algo? Lo leemos todo.</p>
     <div class="bz-tipos">${BZ_TIPOS.map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${k===tipo}">${n}</button>`).join("")}</div>
     <textarea maxlength="1500" placeholder="Contanos…" required></textarea>
     <input maxlength="120" placeholder="Tu mail o Instagram, si querés que te respondamos (opcional)">
@@ -6574,6 +6574,7 @@ function irA(v,como){
   }
   seoAplicar(v);
   vista=v; if(v!=="inicio") contar("juego-"+v);
+  try{ if(window.clarity) clarity("set","pantalla",v) }catch(e){}
   const tab=v==="top"?"top":v==="yo"?"yo":TODO_ROCK?"todo":"inicio";
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===tab));
   VISTAS.forEach(id=>$(id).hidden=true);
