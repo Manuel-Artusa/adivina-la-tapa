@@ -2642,13 +2642,34 @@ async function topAuto(modo,genero,puntos,el){
   const nombre=(ls.get("tapa-nombre")||"").trim().slice(0,20);
   if(!nombre){ pedirNombre(()=>topAuto(modo,genero,puntos,el)); return }
   const nota=t=>{ if(!el) return; let sp=el.querySelector(".nota-top"); if(!sp){sp=document.createElement("span");sp.className="nota-top";el.appendChild(sp)} sp.textContent=" · "+t };
-  try{
-    const r=await fetch(`${SUPA_URL}/rest/v1/puntajes`,{method:"POST",headers:{...supaHeaders,Prefer:"return=minimal"},body:JSON.stringify({nombre,puntos:Math.max(0,Math.min(500,Math.round(puntos))),modo,genero,jugador:jugadorId()})});
-    if(r.status===409){ nota("ya estaba en el top de hoy"); return }
-    if(!r.ok) throw new Error(r.status);
-    nota("subido al top ✔"); TOP1.t=0;
-  }catch(e){ nota("no se pudo subir al top") }
+  const pts=Math.max(0,Math.min(500,Math.round(puntos))), res=await topEnviar({modo,genero,puntos:pts,dia:hoyAR()},nombre);
+  if(res==="ok"){ nota("subido al top ✔"); TOP1.t=0 }
+  else if(res==="ya") nota("ya estaba en el top de hoy");
+  else { topPendiente({modo,genero,puntos:pts,dia:hoyAR()}); nota("no se pudo subir al top: se reintenta solo apenas haya conexión") }
 }
+// Si un puntaje no se pudo subir (sin conexión, mala señal), queda guardado y se reintenta solo:
+// al volver la conexión, la pestaña o la app, y al abrir la página. Solo sirve el mismo día (el top es del día).
+async function topEnviar(x,nombre){
+  try{
+    const r=await fetch(`${SUPA_URL}/rest/v1/puntajes`,{method:"POST",headers:{...supaHeaders,Prefer:"return=minimal"},body:JSON.stringify({nombre,puntos:x.puntos,modo:x.modo,genero:x.genero,jugador:jugadorId()})});
+    if(r.status===409) return "ya"; if(r.ok) return "ok";
+    return r.status>=500||r.status===429?"red":"no"; // 4xx: el servidor no lo acepta (no tiene sentido reintentar)
+  }catch(e){ return "red" }
+}
+const topPendientes=()=>{ try{ return JSON.parse(localStorage.getItem("jr-top-pendientes"))||[] }catch(e){ return [] } };
+const topGuardarPend=l=>{ try{ l.length?localStorage.setItem("jr-top-pendientes",JSON.stringify(l)):localStorage.removeItem("jr-top-pendientes") }catch(e){} };
+function topPendiente(x){ const l=topPendientes().filter(y=>!(y.modo===x.modo&&y.genero===x.genero&&y.dia===x.dia)); l.push(x); topGuardarPend(l) }
+let topReintentando=false;
+async function topReintentar(){
+  if(topReintentando||!TOP_ON||PREVIA) return; const l=topPendientes(); if(!l.length) return; topReintentando=true;
+  try{
+    const nombre=(ls.get("tapa-nombre")||"").trim().slice(0,20), hoy=hoyAR(), quedan=[];
+    for(const x of l){ if(x.dia!==hoy||!nombre) continue; const res=await topEnviar(x,nombre); if(res==="ok"){ TOP1.t=0; contar("top-reintento-ok") } else if(res==="red") quedan.push(x) }
+    topGuardarPend(quedan);
+  }finally{ topReintentando=false }
+}
+addEventListener("online",topReintentar); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) topReintentar() });
+setTimeout(topReintentar,3000);
 
 // ===== Minijuego: El Impostor (solo La Vela Puerca) =====
 // Al centro un disco; alrededor 10 temas. Entre 2 y 4 son de OTROS discos de la banda: hay que marcarlos.
@@ -3090,11 +3111,16 @@ const leerDia=(base,dia=diaSel())=>ls.get(`${base}-${dia}`)||(dia!==hoyAR()?ls.g
 // Lo que ya subiste hoy al ranking con tu jugador (desde cualquier dispositivo): si acá no está guardado, igual cuenta como jugado
 let SRV_HECHO={dia:"",m:{}};
 const srvPuntos=(j,dia=diaSel())=>dia===SRV_HECHO.dia&&SRV_HECHO.m[j]!=null?SRV_HECHO.m[j]:null;
+let topRecuperado=false;
 async function srvHechos(){
   if(!TOP_ON||PREVIA||TODO_ROCK) return; const id=ls.get("tapa-jugador"); if(!id) return;
   try{ const dia=hoyAR(), r=await fetch(`${SUPA_URL}/rest/v1/puntajes?select=modo,puntos&jugador=eq.${id}&dia=eq.${dia}&genero=eq.diario&limit=50`,{headers:supaHeaders,cache:"no-store"});
     if(!r.ok) return; const m={}; for(const x of await r.json()) if(m[x.modo]==null||x.puntos>m[x.modo]) m[x.modo]=x.puntos;
     const antes=JSON.stringify(SRV_HECHO.m); SRV_HECHO={dia,m};
+    // desafíos que este dispositivo terminó hoy pero no están en el top (el envío había fallado): se suben ahora
+    if(!topRecuperado){ topRecuperado=true; const nombre=(ls.get("tapa-nombre")||"").trim().slice(0,20);
+      if(nombre) for(const j of DIARIOS){ if(m[j]!=null) continue; const p=puntos100(j,dia,true); if(p==null) continue;
+        const res=await topEnviar({modo:j,genero:"diario",puntos:Math.max(0,Math.min(500,Math.round(p))),dia},nombre); if(res==="ok"){ m[j]=p; contar("top-recuperado-"+j) } } }
     if(JSON.stringify(m)!==antes){ if(vista==="inicio") hubMarcar(); Object.keys(MODO).forEach(j=>{ try{ pintarChipsModo(j) }catch(e){} }) } }catch(e){}
 }
 function puntos100(j,dia=diaSel(),soloEnFecha=false){
