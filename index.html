@@ -4040,6 +4040,17 @@ function binTipoLogo(im){
 }
 const binLogo=b=>{ const d=CACHE&&CACHE.bandas&&CACHE.bandas[b]; return d&&d.logo||"" };
 const binTapa=k=>{ const v=CACHE&&CACHE.disc[k]; return v&&v.url?v.url.replace("600x600bb","300x300bb"):"" };
+// Las tapas del mazo se descargan y decodifican por adelantado (mientras se elige el tiempo), de a 4 a la vez y en orden:
+// cuando toca una, ya está lista y aparece al instante (antes se pedía recién al mostrarla)
+const BIN_IMGS=new Map();
+function binPrecargar(desde=0){
+  const urls=[...new Set(BIN.mazo.slice(desde).map(c=>binTapa(c.k)).filter(Boolean))].filter(u=>!BIN_IMGS.has(u));
+  let i=0; const sig=()=>{ if(i>=urls.length) return; const u=urls[i++], im=new Image(); im.decoding="async"; if(i<=3) im.fetchPriority="high";
+    BIN_IMGS.set(u,im); const listo=()=>{ (im.decode?im.decode().catch(()=>{}):Promise.resolve()).finally(sig) }; im.onload=listo; im.onerror=()=>{ BIN_IMGS.delete(u); sig() }; im.src=u };
+  for(let k=0;k<4;k++) sig();
+}
+// la imagen ya descargada (si está), para mostrarla sin esperar
+function binImg(k){ const u=binTapa(k), pre=BIN_IMGS.get(u); const im=pre&&pre.complete&&pre.naturalWidth?pre.cloneNode():new Image(); if(!im.src) im.src=u; return im }
 // 12 bandas conocidas con 2 discos o más (con tapa). El mazo: una tapa de cada banda, otra más de 6 de ellas
 // (que ya no entran si su casillero se llenó) y 8 de bandas que no están en la grilla
 function binArmar(rng){
@@ -4067,7 +4078,7 @@ function binNueva(rng,modo){
   Object.assign(BIN,{modo,dia:diaSel(),bandas:g.bandas,mazo:g.mazo,i:0,celdas:Array(12).fill(null),errores:0,seg:+(ls.get("tapa-bingo-seg")||BIN.seg||60),t0:null,usado:null,fin:false});
   if(modo==="diario"){ const s=ls.get(binClave()); if(s) Object.assign(BIN,{i:s.i||0,celdas:s.celdas||BIN.celdas,errores:s.errores||0,seg:s.seg||60,t0:s.t0||null,usado:s.usado??null,fin:!!s.fin}) }
   $("bingo-fin").hidden=true; $("bingo-msg").textContent="";
-  binPintar(); binReloj();
+  binPintar(); binReloj(); binPrecargar(BIN.i);
   if(BIN.fin) binTerminar(true);
 }
 const binJugando=()=>!!BIN.t0&&!BIN.fin;
@@ -4080,14 +4091,14 @@ function binPintar(mal){
   const cab=$("bingo-cab"), c=BIN.mazo[BIN.i];
   if(binJugando()&&c){
     cab.innerHTML=`<img class="bin-tapa" alt="Tapa del disco"><div class="bin-cab-txt"><span class="bin-reloj" id="bingo-reloj"></span><span>Tapa ${BIN.i+1} de ${BIN.mazo.length}</span><span>${BIN.errores} error${BIN.errores===1?"":"es"}</span><button class="btn sec" type="button" id="bingo-saltar">Saltar</button></div>`;
-    cab.querySelector("img").src=binTapa(c.k); $("bingo-saltar").onclick=binSaltar;
+    const im=binImg(c.k); im.className="bin-tapa"; im.alt="Tapa del disco"; cab.querySelector("img").replaceWith(im); $("bingo-saltar").onclick=binSaltar;
   }else cab.innerHTML="";
   binTic();
   // la grilla
   g.innerHTML="";
   BIN.bandas.forEach((b,idx)=>{
     const x=document.createElement("button"); x.type="button"; x.className="bin-c"; x.disabled=!binJugando()||!!BIN.celdas[idx];
-    if(BIN.celdas[idx]){ x.classList.add("ok"); x.innerHTML=`<img alt=""><span></span>`; x.querySelector("img").src=binTapa(BIN.celdas[idx]); x.querySelector("span").textContent=binNombre(b) }
+    if(BIN.celdas[idx]){ x.classList.add("ok"); x.innerHTML=`<img alt=""><span></span>`; const im=binImg(BIN.celdas[idx]); im.alt=""; x.querySelector("img").replaceWith(im); x.querySelector("span").textContent=binNombre(b) }
     else if(!tapada&&binLogo(b)&&BIN_LOGO_TIPO.get(binLogo(b))!=="no"){ x.classList.add("logo"); x.innerHTML=`<img alt="">`; const im=x.querySelector("img"); im.alt=b; x.title=b;
       const nombre=()=>{ x.classList.remove("logo","claro"); x.textContent=binNombre(b) };
       im.onload=()=>{ const t=binTipoLogo(im); if(t==="no") nombre(); else x.classList.toggle("claro",t==="oscuro") };
