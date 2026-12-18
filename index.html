@@ -2227,7 +2227,7 @@ function mostrarFin(){
 function arrancarReloj(){
   clearInterval(relojTimer);
   const tick=()=>{
-    const el=$("reloj"); if(!el){clearInterval(relojTimer);return}
+    const el=$("reloj"); if(!el||!G){clearInterval(relojTimer);return} // si se cambió de día (G se vacía), el reloj se detiene
     if(G.pasado){el.textContent="Desafío de un día anterior: no suma al ranking.";return}
     if(hoyAR()!==G.dia){el.textContent="¡Ya hay disco nuevo! Recargá la página.";return}
     const ar=new Date(new Date().toLocaleString("en-US",{timeZone:"America/Argentina/Buenos_Aires"}));
@@ -6870,7 +6870,7 @@ function elegirDia(dia){
   DIA_SEL=dia===hoyAR()?null:dia;
   // cada juego vuelve a arrancar con el día elegido
   if(typeof temaParar==="function") temaParar();
-  G=null; TEMA.j=null; TEMA.modo=TODO_ROCK?"libre":"diario"; ANT.izq=null; ANT.cad=null; ORD.items=[]; ABR.j=null; LET.j=null; BIN.mazo=[]; AHO.j=null; AHO.dia=null; CON.p=null; CON.modoP=null; IMP.ronda=null;
+  clearInterval(relojTimer); G=null; TEMA.j=null; TEMA.modo=TODO_ROCK?"libre":"diario"; ANT.izq=null; ANT.cad=null; ORD.items=[]; ABR.j=null; LET.j=null; BIN.mazo=[]; AHO.j=null; AHO.dia=null; CON.p=null; CON.modoP=null; IMP.ronda=null;
   MODO_ELEGIDO.clear(); Object.keys(MODO).forEach(j=>MODO[j]="diario");
   document.querySelectorAll("#tema-modo button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.m==="diario"));
   $("t-diario-n").textContent="Diario #"+nDia();
