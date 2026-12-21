@@ -1,0 +1,25 @@
+name: Métricas de Instagram
+
+# Lista qué publicaciones de Instagram funcionaron mejor (alcance, vistas, interacciones), para elegir qué promocionar.
+# Corre a mano (Run workflow) o al cambiar este archivo. El resultado queda en el registro de la tarea.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/metricas.yml", "redes/metricas.mjs"]
+
+jobs:
+  metricas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Métricas
+        env:
+          SUPA_URL: ${{ secrets.SUPA_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: node redes/metricas.mjs
