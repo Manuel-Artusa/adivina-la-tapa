@@ -30,7 +30,7 @@ const b = await chromium.launch(), ctx = await b.newContext();
 // PREVIA=AAAA-MM-DD: arma como se va a ver la página ese día (por ejemplo, con una banda que entra mañana). Necesita LLAVE_HUELLA.
 if (process.env.PREVIA) await ctx.addInitScript(h => { try { localStorage.setItem("tapa-llave", h) } catch (e) {} }, process.env.LLAVE_HUELLA || "");
 const pg = await ctx.newPage();
-await pg.route(/supabase|goatcounter|itunes\.apple\.com/, r => r.abort()); // solo con lo guardado: lo mismo que verá cualquiera
+await pg.route(/supabase|goatcounter|clarity\.ms|itunes\.apple\.com/, r => r.abort()); // solo con lo guardado: lo mismo que verá cualquiera
 await pg.goto("http://localhost:8096/" + (process.env.PREVIA ? "?previa=" + process.env.PREVIA : ""));
 if (process.env.PREVIA && await pg.evaluate(() => hoyAR()) !== process.env.PREVIA) throw new Error("no se pudo armar la vista previa"); await pg.waitForTimeout(3000);
 let n = 0;

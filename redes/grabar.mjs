@@ -116,6 +116,7 @@ const ESCENOGRAFIA = () => {
 // Gancho del primer segundo: lo que hace que no pasen de largo (se elige uno por día)
 const GANCHOS = {
   tapa: ["¿La reconocés pixelada?", "Solo para fans del rock nacional", "¿Cuántas tapas sacás?"],
+  anuncio: ["¿La reconocés pixelada?", "Solo para fans del rock nacional", "¿Sabés qué disco es?"],
   antes: ["¿Cuál salió primero?", "Esta es más difícil de lo que parece", "Solo para fans del rock nacional"],
   bingo: ["¿De qué banda es esta tapa?", "¿Cuántas tapas reconocés?", "Solo para fans del rock nacional"],
   piojos: ["Solo para fans de Los Piojos", "¿Te sabés la letra?", "¿Qué palabra falta?"],
@@ -277,6 +278,20 @@ function pistaWav(eventos, dur, voces = []) {
 // ---------- Las partidas: cada juego, una jugada con aciertos y algún error ----------
 // pg = página; A = acciones (tocar, cam, txt, sticker, esperar, escribir)
 const JUEGOS = {
+  // Para anuncios pagos (Instagram): ~15 s, una tapa sola, y el final invita a entrar a jugar. No entra en la rotación diaria.
+  async anuncio(pg, A) {
+    await A.ir("diario", "libre");
+    await pg.locator("#opts button").first().waitFor({ timeout: 15000 });
+    await A.imagenes("#stage");
+    await A.cam("#stage", 1.45, .5, true); A.txt("¿Qué disco es?"); await A.grabando();
+    await espera(900); await A.cuenta();
+    await A.cam("#opts", 1.12, .6); await espera(300);
+    await A.tocar(pg.locator('#opts button:not([data-ok="1"])').first(), { rapido: true }); A.sticker("✘ NO", false); await espera(700);
+    await A.cam("#stage", 1.35, .5, true); A.txt("Con cada error se ve más…"); await espera(1100);
+    await A.cam("#opts", 1.12, .6, true); await espera(250);
+    await A.tocar(pg.locator('#opts button[data-ok="1"]'), { rapido: true }); A.sticker("✔ ¡ESA!", true);
+    await A.cam("#stage", 1.2, .45); A.txt(await pg.evaluate(() => `${G.actual.t} · ${G.actual.a}`)); A.banda(await pg.evaluate(() => G.actual.a)); await espera(1500);
+  },
   async tapa(pg, A) {
     await A.ir("diario", "libre");
     await pg.locator("#opts button").first().waitFor({ timeout: 15000 });
@@ -419,7 +434,7 @@ const JUEGOS = {
     A.txt("¿Llenás las 9 en 90 segundos?"); await A.cam("#grilla-tabla", 1.05, .5); await espera(1500);
   },
 };
-export const GRABABLES = Object.keys(JUEGOS);
+export const GRABABLES = Object.keys(JUEGOS).filter(j => j !== "anuncio"); // el de anuncios se graba aparte, a mano
 
 // ---------- Grabación ----------
 export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg", puerto = 8097, log = console.log }) {
@@ -430,7 +445,7 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
   const srv = await servir(puerto), b = await chromium.launch(), cuadros = [], eventos = [], frases = [], bandas = new Set(); let portada = 0;
   try {
     const ctx = await b.newContext({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
-    await ctx.route(/supabase\.co|goatcounter|accounts\.google/, r => r.abort());
+    await ctx.route(/supabase\.co|goatcounter|clarity\.ms|accounts\.google/, r => r.abort()); // sin estadísticas: no son visitas de verdad
     if (process.env.TAPAS_FALSAS) await ctx.route(/mzstatic\.com/, r => { // pruebas sin internet: un cuadro de color por tapa
       const h = [...r.request().url()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), c1 = `hsl(${h % 360},60%,45%)`, c2 = `hsl(${(h >> 9) % 360},70%,70%)`;
       r.fulfill({ status: 200, headers: { "Content-Type": "image/svg+xml", "Access-Control-Allow-Origin": "*" },
@@ -491,7 +506,9 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
     };
     await JUEGOS[juego](pg, A);
     await pg.evaluate(() => { document.getElementById("rec-dedo").style.opacity = 0; window.__txt("") });
-    sonar("fin"); decir("¿Cuántas sacaste? Comentalo, y seguinos para el desafío de mañana", .3); await pg.evaluate(() => window.__fin(`<span class="chip">JUEGOS ROCK</span><h1>¿Cuántas<br>sacaste?</h1><p>👇 Comentalo<br>🔔 Seguí a @juegosrock: desafío nuevo cada día<br>✔ Gratis en</p><span class="url">juegosrock.com.ar</span>`));
+    sonar("fin");
+    if (juego === "anuncio") { decir("Jugá gratis en juegos rock punto com punto ar", .3); await pg.evaluate(() => window.__fin(`<span class="chip">JUEGOS ROCK</span><h1>Jugá<br>gratis</h1><p>🎸 15 juegos de rock nacional<br>🔥 Desafío nuevo todos los días<br>🏆 Ranking y torneo semanal<br>📱 Sin descargar nada</p><span class="url">juegosrock.com.ar</span>`)) }
+    else { decir("¿Cuántas sacaste? Comentalo, y seguinos para el desafío de mañana", .3); await pg.evaluate(() => window.__fin(`<span class="chip">JUEGOS ROCK</span><h1>¿Cuántas<br>sacaste?</h1><p>👇 Comentalo<br>🔔 Seguí a @juegosrock: desafío nuevo cada día<br>✔ Gratis en</p><span class="url">juegosrock.com.ar</span>`)) }
     await espera(4300);
     grabando = false; await cdp.send("Page.stopScreencast");
     if (cuadros.length < 20) throw new Error(`se grabaron muy pocos cuadros (${cuadros.length})`);
