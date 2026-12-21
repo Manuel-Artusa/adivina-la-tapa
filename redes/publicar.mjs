@@ -57,6 +57,7 @@ async function armar() {
   const srv = await servir();
   const b = await chromium.launch({ args: ["--disable-web-security"] }); // así las tapas se pueden pasar a JPG
   const pg = await b.newPage({ viewport: { width: 1080, height: 1350 } });
+  await pg.route(/goatcounter|clarity\.ms/, r => r.abort()); // sin estadísticas: la tarea no es una visita de verdad
   pg.on("console", m => { if (m.type() === "error") console.log("  [página]", m.text()) });
   await pg.addInitScript(() => { try { localStorage.setItem("tapa-nombre", JSON.stringify("Juegos Rock")) } catch (e) {} });
   await pg.goto("http://localhost:8099/", { waitUntil: "load" });
