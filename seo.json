@@ -200,6 +200,14 @@
       "El ranking general suma los desafíos del día: cada uno vale hasta 100 puntos. También está el torneo de la semana, de lunes a domingo, y un ranking de cada desafío."
     ]
   },
+  "ligas": {
+    "ruta": "/ligas/",
+    "titulo": "Ligas de amigos | Juegos Rock",
+    "descripcion": "Armá una liga con tus amigos y compitan con los desafíos de rock de cada día: ranking de hoy, de la semana y desde que empezaron.",
+    "h": "Ligas de amigos",
+    "noindex": true,
+    "texto": []
+  },
   "yo": {
     "ruta": "/mis-estadisticas/",
     "titulo": "Mis estadísticas | Juegos Rock",

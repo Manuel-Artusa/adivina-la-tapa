@@ -308,17 +308,16 @@ create or replace function liga_jugadores(p_codigo text) returns table (jugador 
   language sql stable security definer set search_path = public as $$
   select m.jugador, m.nombre, m.unida from liga_miembros m join ligas l on l.id = m.liga_id where l.codigo = upper(btrim(p_codigo)) order by m.unida $$;
 
--- salir; si sale el que la creó, queda a cargo el que entró primero; si no queda nadie, se borra
+-- salir; si no queda nadie, la liga se borra; si sale el que la creó, queda a cargo el que entró primero
 create or replace function liga_salir(p_codigo text, p_clave text) returns void language plpgsql security definer set search_path = public as $$
 declare lid bigint; cre text; sig text;
 begin
   select id, creador_clave into lid, cre from ligas where codigo = upper(btrim(p_codigo));
   if lid is null then return; end if;
   delete from liga_miembros where liga_id = lid and clave = p_clave;
-  if cre = p_clave then
-    select clave into sig from liga_miembros where liga_id = lid order by unida limit 1;
-    if sig is null then delete from ligas where id = lid; else update ligas set creador_clave = sig where id = lid; end if;
-  end if;
+  select clave into sig from liga_miembros where liga_id = lid order by unida limit 1;
+  if sig is null then delete from ligas where id = lid;
+  elsif cre = p_clave then update ligas set creador_clave = sig where id = lid; end if;
 end $$;
 
 -- echar a alguien (solo el que la creó)
