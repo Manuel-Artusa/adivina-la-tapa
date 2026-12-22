@@ -208,6 +208,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--rojo);outline-o
 #top-vars{padding-top:10px;border-top:2px dotted var(--sombra)}
 .ranking li.yo{background:var(--papel)}
 footer{font-size:.75rem;color:var(--sombra);text-align:center}
+/* Publicidad: solo en lugares fijos que no tapan nada (abajo de todo, y al costado en compus anchas). Nunca ventanas que haya que cerrar */
+.pub{margin:22px 0 8px;text-align:center;min-height:0}
+.pub-et{display:block;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sombra);visibility:hidden;margin-bottom:4px}
+.pub:has(ins[data-ad-status="filled"]) .pub-et{visibility:visible}
+.pub ins[data-ad-status="unfilled"]{display:none!important}
+.pub-lado{position:fixed;top:120px;width:160px;z-index:1;margin:0}
 .seguinos{margin-top:22px;background:var(--crema);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .seguinos>b{font-family:var(--display);font-weight:400;font-size:1.5rem;line-height:1}
 .torneo-hub{background:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);padding:10px 14px;margin-bottom:4px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
@@ -897,6 +903,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
   <details class="chat-mod" id="chat-mod" hidden></details>
 </aside>
 <button class="chat-flota" id="chat-flota" type="button" aria-label="Abrir el chat" hidden>💬<span>Chat</span></button>
+<div class="pub pub-lado" id="pub-costado" hidden><span class="pub-et">Publicidad</span></div>
 <div class="wrap" id="wrap">
   <header>
     <h1><button type="button" class="logo" id="logo" aria-label="Ir al inicio">Juegos<br><span>Rock</span></button></h1>
@@ -1371,6 +1378,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
 
   <section class="seo-texto" id="seo-texto"><!--SEO_TEXTO--></section>
 
+  <div class="pub" id="pub-abajo" hidden><span class="pub-et">Publicidad</span></div>
   <footer><button class="btn sec buzon-btn" type="button" id="b-buzon">💬 Sugerencias y errores</button><div class="redes chicas"><a href="https://www.instagram.com/juegosrock" target="_blank" rel="noopener" aria-label="Instagram de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg><span>Instagram</span></a><a href="https://www.tiktok.com/@juegosrock" target="_blank" rel="noopener" aria-label="TikTok de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.3 1.8 3.8 4.1 4v3.1c-1.5 0-2.9-.4-4.1-1.2v6.3c0 3.4-2.6 5.8-5.8 5.8S5 18.6 5 15.4c0-3.3 2.8-5.9 6.3-5.6v3.2c-1.6-.3-3.1.8-3.1 2.4 0 1.4 1.1 2.5 2.5 2.5 1.5 0 2.6-1.1 2.6-2.8V3h3.3z"/></svg><span>TikTok</span></a><a href="https://www.facebook.com/profile.php?id=61595449393905" target="_blank" rel="noopener" aria-label="Facebook de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.3h2.5l.4-3h-2.9V8.9c0-.9.3-1.5 1.5-1.5h1.5V4.7c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.3H8.1v3h2.5V21h2.9z"/></svg><span>Facebook</span></a><a href="https://www.threads.com/@juegosrock" target="_blank" rel="noopener" aria-label="Threads de Juegos Rock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M17.5 8.2C16.6 5.4 14.6 4 12 4 7.6 4 5 7 5 12s2.6 8 7 8c3.4 0 6-1.9 6-4.9 0-2.6-2-4.3-5.1-4.3-2.4 0-4 1.2-4 2.9 0 1.5 1.3 2.5 2.9 2.5 2.6 0 3.8-2.1 3.6-5.6"/></svg><span>Threads</span></a></div>Juegos Rock · Tapas y audios vía la API pública de iTunes. Los desafíos del día son iguales para todos y cambian a las 00:00 (hora argentina).</footer>
 </div>
 
@@ -6687,13 +6695,37 @@ const chatCol=()=>Math.min(CHAT_COL_MAX,innerWidth-chatWrapAncho()-CHAT_SEP-40);
 const chatAncho=()=>chatCol()>=CHAT_COL_MIN&&matchMedia("(hover:hover) and (pointer:fine)").matches; // solo compus con mouse: en celus y tablets (aunque pidan la versión de escritorio) va el botón 💬
 const chatPanelAbierto=()=>$("chat-panel").classList.contains("abierto");
 // ubica la columna: la página y el chat quedan centrados juntos
+// ===== Publicidad (Google AdSense) =====
+// Solo unidades fijas: una abajo de todo (después del juego, nunca en el medio) y otra al costado izquierdo en compus
+// con lugar libre. Los anuncios automáticos de Google (viñetas, barras fijas) quedan apagados desde AdSense
+const PUB={cli:"__ADS_CLI__", abajo:"__ADS_ABAJO__", costado:"__ADS_COSTADO__", puestos:{}};
+function pubPoner(id,slot,formato){
+  if(PUB.puestos[id]) return; const c=$(id); if(!c) return; c.hidden=false;
+  const i=document.createElement("ins"); i.className="adsbygoogle"; i.style.display="block";
+  i.dataset.adClient=PUB.cli; i.dataset.adSlot=slot;
+  if(formato){ i.dataset.adFormat=formato; i.dataset.fullWidthResponsive="true" } else { i.style.width="160px"; i.style.height="600px" }
+  c.appendChild(i); PUB.puestos[id]=1;
+  try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}) }catch(e){}
+}
+// al costado solo si sobra lugar a la izquierda de la página (y no en celus ni tablets)
+function pubLado(){
+  const c=$("pub-costado"); if(!c||!/^\d{6,}$/.test(PUB.costado)||!/^ca-pub-\d+$/.test(PUB.cli)) return;
+  const izq=$("wrap").getBoundingClientRect().left, entra=izq>=200&&innerHeight>=720&&matchMedia("(hover:hover) and (pointer:fine)").matches;
+  if(!entra){ c.hidden=true; return }
+  c.style.left=Math.round((izq-160)/2)+"px"; c.hidden=false; pubPoner("pub-costado",PUB.costado,"");
+}
+function pubIniciar(){
+  if(!/^ca-pub-\d+$/.test(PUB.cli)) return;
+  if(/^\d{6,}$/.test(PUB.abajo)) pubPoner("pub-abajo",PUB.abajo,"horizontal");
+  pubLado(); addEventListener("resize",pubLado);
+}
 function chatUbicar(){
   const p=$("chat-panel"), w=$("wrap"); if(!p) return;
   if(!chatPanelAbierto()||!chatAncho()){
     if(chatPanelAbierto()&&p.classList.contains("dock")){ chatPanel(false,false); return } // ya no entra al costado: queda el botón
-    p.classList.remove("dock"); p.style.left=p.style.width=""; w.style.marginLeft=w.style.marginRight=""; document.body.classList.remove("chat-dock"); return }
+    p.classList.remove("dock"); p.style.left=p.style.width=""; w.style.marginLeft=w.style.marginRight=""; document.body.classList.remove("chat-dock"); pubLado(); return }
   const ww=chatWrapAncho(), col=chatCol(), x=Math.max(16,(innerWidth-(ww+CHAT_SEP+col))/2);
-  w.style.marginLeft=x+"px"; w.style.marginRight="0"; p.style.left=(x+ww+CHAT_SEP)+"px"; p.style.width=col+"px"; p.classList.add("dock"); document.body.classList.add("chat-dock");
+  w.style.marginLeft=x+"px"; w.style.marginRight="0"; p.style.left=(x+ww+CHAT_SEP)+"px"; p.style.width=col+"px"; p.classList.add("dock"); document.body.classList.add("chat-dock"); pubLado();
 }
 function chatPanel(abrir,recordar=true){
   const p=$("chat-panel");
@@ -7144,6 +7176,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 addEventListener("focus",()=>srvHechos());
 setInterval(()=>{ if(document.visibilityState==="visible") srvHechos() },120000);
 mostrarQuien();
+setTimeout(pubIniciar,1500); // la publicidad carga después del juego, para no demorarlo
 if(!ls.get("tapa-nombre")&&vista!=="contenido"&&vista!=="frases"&&vista!=="cpiojos") pedirNombre();
 </script>
 </body>
