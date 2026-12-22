@@ -11,6 +11,7 @@
 //   GOOGLE_ID    ID de cliente de Google (…apps.googleusercontent.com), para el botón de Google en la página (opcional)
 //   GOATCOUNTER  código de GoatCounter, ej. juegosrock (opcional, para contar visitas)
 //   CLARITY_ID   id de proyecto de Microsoft Clarity (opcional): mapas de calor y grabaciones de sesiones
+//   ADSENSE_ID   id de editor de Google AdSense, ej. pub-1234567890123456 (opcional): anuncios automáticos + ads.txt
 //   WEB3FORMS_KEY  clave de acceso de web3forms.com (opcional): manda por mail una copia de cada mensaje del buzón
 const fs = require("fs");
 const path = require("path");
@@ -70,7 +71,11 @@ if (!letraOn) seo.letra.noindex = true;
 const clarity = (process.env.CLARITY_ID || "zu0n8wezik").trim().replace(/[^a-z0-9]/gi, ""); // id del proyecto de Juegos Rock (es público: va en la página)
 const analytics = (goat ? `<script data-goatcounter="https://${goat}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>` : "") +
   (clarity ? `\n<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${clarity}");</script>` : "");
-if (analytics) base = base.replace("<!--ANALYTICS-->", analytics);
+// Google AdSense (opcional): anuncios automáticos. El id de editor es público (va en la página y en ads.txt)
+const adsNum = ((process.env.ADSENSE_ID || "").match(/\d{10,20}/) || [""])[0];
+const adsCli = adsNum ? "ca-pub-" + adsNum : "";
+const adsense = adsCli ? `\n<meta name="google-adsense-account" content="${adsCli}">\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsCli}" crossorigin="anonymous"></script>` : "";
+if (analytics || adsense) base = base.replace("<!--ANALYTICS-->", analytics + adsense);
 
 // Texto visible por página (el mismo que arma la página al navegar)
 function bloque(id) {
@@ -130,13 +135,14 @@ for (const [id, P] of Object.entries(seo)) {
 
 // Páginas por banda (/banda/<nombre>/) y el índice /bandas/: discografía, tapas, temas y un minijuego (ver bandas.js)
 let paginasBandas = [];
-try { paginasBandas = require("./bandas.js")({ base, sitio, hoy, goat, clarity }) } catch (e) { console.warn("Aviso: no se pudieron armar las páginas de bandas:", e.message) }
+try { paginasBandas = require("./bandas.js")({ base, sitio, hoy, goat, clarity, adsense }) } catch (e) { console.warn("Aviso: no se pudieron armar las páginas de bandas:", e.message) }
 
 // Mapa del sitio y reglas para buscadores
 const urls = Object.values(seo).filter(p => !p.noindex).map(p =>
   `  <url><loc>${sitio}${p.ruta}</loc><lastmod>${hoy}</lastmod><changefreq>daily</changefreq><priority>${p.ruta === "/" ? "1.0" : "0.8"}</priority></url>`)
   .concat(paginasBandas.map(b => `  <url><loc>${b.url}</loc><lastmod>${hoy}</lastmod><changefreq>weekly</changefreq><priority>${b.prioridad}</priority></url>`));
 fs.writeFileSync("public/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`);
+if (adsNum) fs.writeFileSync("public/ads.txt", `google.com, pub-${adsNum}, DIRECT, f08c47fec0942fa0\n`);
 fs.writeFileSync("public/robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${sitio}/sitemap.xml\n`);
 
 for (const f of ["favicon.ico", "favicon-96.png", "favicon-192.png", "og.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable.png", "manifest.webmanifest", "sw.js", "discos.json", "datos.json", "piezas.json", "frases.json", "frases-piojos.json", "tema-dia.json", "coronita.png"]) {
@@ -175,7 +181,8 @@ if (fs.existsSync("verificacion")) for (const f of fs.readdirSync("verificacion"
 if (fs.existsSync("paginas")) for (const f of fs.readdirSync("paginas").filter(f => f.endsWith(".html"))) {
   const dir = path.join("public", f.replace(/\.html$/, ""));
   fs.mkdirSync(dir, { recursive: true });
-  fs.copyFileSync(path.join("paginas", f), path.join(dir, "index.html"));
+  const pub = adsCli ? `<h2>Publicidad</h2>\n<p>Para sostener el sitio gratis mostramos anuncios de Google AdSense. Google y sus socios pueden usar cookies para mostrar anuncios según tus visitas a este y otros sitios. Podés desactivar los anuncios personalizados en <a href="https://adssettings.google.com">la configuración de anuncios de Google</a>. Más información en <a href="https://policies.google.com/technologies/ads?hl=es">cómo usa Google la información de los sitios que usan sus servicios</a>.</p>` : "";
+  fs.writeFileSync(path.join(dir, "index.html"), fs.readFileSync(path.join("paginas", f), "utf8").replace("<!--PUBLICIDAD-->", pub));
 }
 
 console.log([
@@ -184,6 +191,7 @@ console.log([
   sitio ? "SITE_URL " + sitio : "sin SITE_URL",
   goat ? "contador de visitas activado" : "sin contador",
   clarity ? "Clarity activado" : "sin Clarity",
+  adsNum ? "AdSense activado + ads.txt" : "sin AdSense",
   fs.existsSync("discos.json") ? "con discos.json" : "sin discos.json",
   `${nFrases} temas con frases (¿De qué tema es? ${letraOn ? "activado" : "oculto hasta tener 10"})`,
   `${nPiojos} frases de Los Piojos (Completá la letra ${piojosOn ? "activado" : "oculto hasta tener 20"})`,

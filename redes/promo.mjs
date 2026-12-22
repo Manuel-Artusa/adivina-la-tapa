@@ -58,7 +58,7 @@ async function main() {
   const srv = await servir();
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 412, height: 732 }, deviceScaleFactor: 1080 / 412, isMobile: true, hasTouch: true });
-  await ctx.route(/supabase\.co|goatcounter|clarity\.ms/, r => r.abort());
+  await ctx.route(/supabase\.co|goatcounter|clarity\.ms|googlesyndication|doubleclick/, r => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("tapa-nombre", JSON.stringify("Juegos Rock")) } catch (e) {} });
   const pg = await ctx.newPage();
   pg.on("pageerror", e => console.log("  [página]", e.message));

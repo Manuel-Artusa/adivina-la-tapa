@@ -445,7 +445,7 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
   const srv = await servir(puerto), b = await chromium.launch(), cuadros = [], eventos = [], frases = [], bandas = new Set(); let portada = 0;
   try {
     const ctx = await b.newContext({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
-    await ctx.route(/supabase\.co|goatcounter|clarity\.ms|accounts\.google/, r => r.abort()); // sin estadísticas: no son visitas de verdad
+    await ctx.route(/supabase\.co|goatcounter|clarity\.ms|googlesyndication|doubleclick|accounts\.google/, r => r.abort()); // sin estadísticas: no son visitas de verdad
     if (process.env.TAPAS_FALSAS) await ctx.route(/mzstatic\.com/, r => { // pruebas sin internet: un cuadro de color por tapa
       const h = [...r.request().url()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), c1 = `hsl(${h % 360},60%,45%)`, c2 = `hsl(${(h >> 9) % 360},70%,70%)`;
       r.fulfill({ status: 200, headers: { "Content-Type": "image/svg+xml", "Access-Control-Allow-Origin": "*" },
