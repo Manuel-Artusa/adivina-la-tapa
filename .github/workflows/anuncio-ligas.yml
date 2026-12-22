@@ -1,0 +1,63 @@
+name: Anuncio de las ligas de amigos
+
+# Publica el anuncio de las ligas el 23/12/2026 (piezas en redes/anuncios/ligas/):
+# al mediodía el reel + la historia, a la noche el carrusel. Cada horario tiene un segundo intento
+# (lo que ya se publicó no se repite). Otro día no hace nada y se puede borrar.
+on:
+  schedule:
+    - cron: "17 16 23 12 *"  # 13:17 de Argentina: reel + historia
+    - cron: "47 17 23 12 *"  # 14:47: segundo intento
+    - cron: "17 0 24 12 *"   # 21:17 del 23 en Argentina: carrusel
+    - cron: "47 1 24 12 *"   # 22:47: segundo intento
+  workflow_dispatch:
+    inputs:
+      parte:
+        description: "Qué publicar"
+        type: choice
+        options: [reel, carrusel]
+        default: reel
+      prueba:
+        description: "Modo prueba: no publica"
+        type: boolean
+        default: true
+
+concurrency: redes
+
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.REDES_ACTIVO == 'si' }}
+    steps:
+      - name: ¿Es el día?
+        id: dia
+        run: |
+          hoy=$(TZ=America/Argentina/Buenos_Aires date +%F)
+          echo "Hoy en Argentina: $hoy"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$hoy" = "2026-12-23" ]; then echo "ok=si" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v5
+        if: steps.dia.outputs.ok == 'si'
+      - uses: actions/setup-node@v5
+        if: steps.dia.outputs.ok == 'si'
+        with:
+          node-version: "22"
+      - name: Instalar
+        if: steps.dia.outputs.ok == 'si'
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Publicar
+        if: steps.dia.outputs.ok == 'si'
+        env:
+          TURNO: anuncio
+          ANUNCIO: ligas
+          DIA: "2026-12-23"
+          PARTE: ${{ github.event_name == 'schedule' && ((github.event.schedule == '17 16 23 12 *' || github.event.schedule == '47 17 23 12 *') && 'reel' || 'carrusel') || inputs.parte }}
+          PRUEBA: ${{ github.event_name == 'workflow_dispatch' && inputs.prueba && 'true' || 'false' }}
+          SUPA_URL: ${{ secrets.SUPA_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          FB_TOKEN: ${{ secrets.FB_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+        run: node redes/publicar.mjs

@@ -13,7 +13,9 @@ const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const PUBLIC = path.join(RAIZ, "public");
 const env = process.env;
 const hoyAR = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
-const TURNO = ["manana", "tarde", "todo", "aniversario", "novedad", "cuenta", "pato", "piojos"].includes(env.TURNO) ? env.TURNO : "manana";
+const TURNO = ["manana", "tarde", "todo", "aniversario", "novedad", "cuenta", "pato", "piojos", "anuncio"].includes(env.TURNO) ? env.TURNO : "manana";
+// "anuncio": publica piezas ya armadas de redes/anuncios/<ANUNCIO>/ (pubs.json + imágenes y video); PARTE elige cuáles
+const ANUNCIO = (env.ANUNCIO || "").replace(/[^a-z0-9-]/gi, ""), PARTE = (env.PARTE || "").trim();
 // GitHub a veces atrasa horas las tareas programadas: si la de la tarde corre pasada la medianoche (antes de las 6),
 // publica lo del día al que correspondía (antes armaba lo del día siguiente y a la tarde siguiente no salía nada)
 const horaAR = () => +new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", hourCycle: "h23" }).format(new Date());
@@ -53,7 +55,18 @@ async function rutaFfmpeg() {
 }
 
 // ---------- 2) armar las piezas ----------
+function anuncioPubs() {
+  const dir = path.join(RAIZ, "redes", "anuncios", ANUNCIO);
+  if (!ANUNCIO || !fs.existsSync(path.join(dir, "pubs.json"))) throw new Error(`No encontré el anuncio "${ANUNCIO}" (redes/anuncios/${ANUNCIO}/pubs.json)`);
+  const pubs = JSON.parse(fs.readFileSync(path.join(dir, "pubs.json"), "utf8")).filter(p => !PARTE || p.parte === PARTE);
+  for (const p of pubs) {
+    if (p.tipo === "reel") { p.videoArchivo = path.join(dir, p.video); if (!fs.existsSync(p.videoArchivo)) throw new Error(`Falta ${p.video}`) }
+    else { p.archivos = (p.imgs || []).map(f => path.join(dir, f)); const falta = p.archivos.find(f => !fs.existsSync(f)); if (falta) throw new Error(`Falta ${path.basename(falta)}`) }
+  }
+  return pubs;
+}
 async function armar() {
+  if (TURNO === "anuncio") return anuncioPubs();
   const srv = await servir();
   const b = await chromium.launch({ args: ["--disable-web-security"] }); // así las tapas se pueden pasar a JPG
   const pg = await b.newPage({ viewport: { width: 1080, height: 1350 } });
