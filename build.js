@@ -76,7 +76,8 @@ const analytics = (goat ? `<script data-goatcounter="https://${goat}.goatcounter
 const adsNum = ((process.env.ADSENSE_ID || "pub-1462558179772825").match(/\d{10,20}/) || [""])[0];
 const adsCli = adsNum ? "ca-pub-" + adsNum : "";
 const adsense = adsCli ? `\n<meta name="google-adsense-account" content="${adsCli}">\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsCli}" crossorigin="anonymous"></script>` : "";
-const slot = v => ((process.env[v] || "").match(/\d{6,}/) || [""])[0]; // ids de las unidades de anuncio (abajo de todo y al costado)
+const SLOTS = { ADS_SLOT_ABAJO: "7645164950", ADS_SLOT_COSTADO: "6352264581" }; // unidades "Abajo" y "Costado" de Juegos Rock (son públicas)
+const slot = v => ((process.env[v] || SLOTS[v] || "").match(/\d{6,}/) || [""])[0]; // ids de las unidades de anuncio (abajo de todo y al costado)
 base = base.replace("__ADS_CLI__", adsCli).replace("__ADS_ABAJO__", slot("ADS_SLOT_ABAJO")).replace("__ADS_COSTADO__", slot("ADS_SLOT_COSTADO"));
 // la protección de la página (CSP) tiene que dejar pasar a Google AdSense, si no los anuncios nunca cargan
 if (adsCli) {
