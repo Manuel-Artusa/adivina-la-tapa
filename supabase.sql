@@ -213,3 +213,123 @@ create or replace function buzon_borrar(msg bigint) returns void language plpgsq
 begin if not chat_es_mod() then raise exception 'solo moderadores'; end if; delete from buzon where id = msg; end $$;
 revoke execute on function buzon_lista(), buzon_marcar(bigint, boolean), buzon_borrar(bigint) from public, anon;
 grant execute on function buzon_lista(), buzon_marcar(bigint, boolean), buzon_borrar(bigint) to authenticated;
+
+-- ===== Ligas de amigos =====
+-- Cada liga tiene un código para invitar. El ranking de la liga se arma con los puntajes públicos de sus miembros.
+-- Cada jugador tiene una "clave de ligas" (al azar, guardada en su navegador y en su cuenta de Google) que es la que
+-- permite salir, echar o ver sus ligas: el id de jugador es público (está en puntajes) y no alcanza para eso.
+-- Las tablas no se leen directo: todo pasa por las funciones de abajo.
+create table if not exists ligas (
+  id bigint generated always as identity primary key,
+  codigo text not null unique,
+  nombre text not null check (char_length(nombre) between 2 and 30),
+  creador_clave text not null,
+  creada date not null default (now() at time zone 'America/Argentina/Buenos_Aires')::date,
+  creado timestamptz not null default now()
+);
+create table if not exists liga_miembros (
+  liga_id bigint not null references ligas(id) on delete cascade,
+  jugador text not null check (char_length(jugador) between 8 and 60),
+  clave text not null check (char_length(clave) between 20 and 80),
+  nombre text not null check (char_length(nombre) between 1 and 20),
+  unida timestamptz not null default now(),
+  primary key (liga_id, jugador)
+);
+create index if not exists liga_miembros_clave on liga_miembros (clave);
+alter table ligas enable row level security;
+alter table liga_miembros enable row level security;
+revoke all on ligas, liga_miembros from anon, authenticated;
+
+create or replace function liga_ok(p_jugador text, p_clave text, p_nombre text) returns void language plpgsql immutable as $$
+begin
+  if p_jugador is null or char_length(p_jugador) not between 8 and 60 then raise exception 'jugador'; end if;
+  if p_clave is null or char_length(p_clave) not between 20 and 80 then raise exception 'clave'; end if;
+  if p_nombre is null or char_length(btrim(p_nombre)) not between 1 and 20 then raise exception 'nombre'; end if;
+end $$;
+
+-- crear: devuelve el código (6 letras/números sin los que se confunden)
+create or replace function liga_crear(p_nombre_liga text, p_jugador text, p_clave text, p_nombre text) returns text
+  language plpgsql security definer set search_path = public as $$
+declare c text; lid bigint; letras text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+begin
+  perform liga_ok(p_jugador, p_clave, p_nombre);
+  if char_length(btrim(coalesce(p_nombre_liga,''))) not between 2 and 30 then raise exception 'nombre de liga'; end if;
+  if (select count(*) from ligas where creador_clave = p_clave) >= 5 then raise exception 'muchas creadas'; end if;
+  if (select count(*) from liga_miembros where clave = p_clave) >= 10 then raise exception 'muchas ligas'; end if;
+  if (select count(*) from ligas where creado > now() - interval '1 hour') >= 200 then raise exception 'lleno'; end if;
+  loop
+    c := ''; for i in 1..6 loop c := c || substr(letras, 1 + floor(random() * length(letras))::int, 1); end loop;
+    exit when not exists (select 1 from ligas where codigo = c);
+  end loop;
+  insert into ligas (codigo, nombre, creador_clave) values (c, btrim(p_nombre_liga), p_clave) returning id into lid;
+  insert into liga_miembros (liga_id, jugador, clave, nombre) values (lid, p_jugador, p_clave, btrim(p_nombre));
+  return c;
+end $$;
+
+-- para la invitación: nombre de la liga y cuántos son (sin datos de nadie)
+create or replace function liga_ver(p_codigo text) returns table (nombre text, miembros int, creada date)
+  language sql stable security definer set search_path = public as $$
+  select l.nombre, (select count(*)::int from liga_miembros m where m.liga_id = l.id), l.creada from ligas l where l.codigo = upper(btrim(p_codigo)) $$;
+
+-- unirse: 'ok', 'ya' (ya estabas), 'no' (no existe), 'llena', 'muchas' (ya estás en 10), 'ocupado' (ese jugador ya está con otra clave)
+create or replace function liga_unirse(p_codigo text, p_jugador text, p_clave text, p_nombre text) returns text
+  language plpgsql security definer set search_path = public as $$
+declare lid bigint; otra text;
+begin
+  perform liga_ok(p_jugador, p_clave, p_nombre);
+  select id into lid from ligas where codigo = upper(btrim(p_codigo));
+  if lid is null then return 'no'; end if;
+  select clave into otra from liga_miembros where liga_id = lid and jugador = p_jugador;
+  if otra is not null then
+    if otra <> p_clave then return 'ocupado'; end if;
+    update liga_miembros set nombre = btrim(p_nombre) where liga_id = lid and jugador = p_jugador; return 'ya';
+  end if;
+  if exists (select 1 from liga_miembros where liga_id = lid and clave = p_clave) then return 'ya'; end if;
+  if (select count(*) from liga_miembros where liga_id = lid) >= 100 then return 'llena'; end if;
+  if (select count(*) from liga_miembros where clave = p_clave) >= 10 then return 'muchas'; end if;
+  insert into liga_miembros (liga_id, jugador, clave, nombre) values (lid, p_jugador, p_clave, btrim(p_nombre));
+  return 'ok';
+end $$;
+
+-- mis ligas (y de paso actualiza el nombre con el que aparezco)
+create or replace function liga_mias(p_clave text, p_nombre text default null)
+  returns table (codigo text, nombre text, creada date, miembros int, soy_creador boolean)
+  language plpgsql security definer set search_path = public as $$
+begin
+  if p_clave is null or char_length(p_clave) not between 20 and 80 then return; end if;
+  if p_nombre is not null and char_length(btrim(p_nombre)) between 1 and 20 then
+    update liga_miembros set nombre = btrim(p_nombre) where clave = p_clave and liga_miembros.nombre <> btrim(p_nombre); end if;
+  return query select l.codigo, l.nombre, l.creada, (select count(*)::int from liga_miembros x where x.liga_id = l.id), l.creador_clave = p_clave
+    from ligas l where exists (select 1 from liga_miembros m where m.liga_id = l.id and m.clave = p_clave) order by l.creado;
+end $$;
+
+-- los de la liga (para armar su ranking con los puntajes públicos)
+create or replace function liga_jugadores(p_codigo text) returns table (jugador text, nombre text, unida timestamptz)
+  language sql stable security definer set search_path = public as $$
+  select m.jugador, m.nombre, m.unida from liga_miembros m join ligas l on l.id = m.liga_id where l.codigo = upper(btrim(p_codigo)) order by m.unida $$;
+
+-- salir; si sale el que la creó, queda a cargo el que entró primero; si no queda nadie, se borra
+create or replace function liga_salir(p_codigo text, p_clave text) returns void language plpgsql security definer set search_path = public as $$
+declare lid bigint; cre text; sig text;
+begin
+  select id, creador_clave into lid, cre from ligas where codigo = upper(btrim(p_codigo));
+  if lid is null then return; end if;
+  delete from liga_miembros where liga_id = lid and clave = p_clave;
+  if cre = p_clave then
+    select clave into sig from liga_miembros where liga_id = lid order by unida limit 1;
+    if sig is null then delete from ligas where id = lid; else update ligas set creador_clave = sig where id = lid; end if;
+  end if;
+end $$;
+
+-- echar a alguien (solo el que la creó)
+create or replace function liga_echar(p_codigo text, p_clave text, p_jugador text) returns void language plpgsql security definer set search_path = public as $$
+declare lid bigint;
+begin
+  select id into lid from ligas where codigo = upper(btrim(p_codigo)) and creador_clave = p_clave;
+  if lid is null then raise exception 'solo quien creó la liga'; end if;
+  delete from liga_miembros where liga_id = lid and jugador = p_jugador and clave <> p_clave;
+end $$;
+
+revoke execute on function liga_ok(text, text, text) from public, anon, authenticated;
+grant execute on function liga_crear(text, text, text, text), liga_ver(text), liga_unirse(text, text, text, text), liga_mias(text, text),
+  liga_jugadores(text), liga_salir(text, text), liga_echar(text, text, text) to anon, authenticated;

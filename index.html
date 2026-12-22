@@ -222,6 +222,17 @@ footer{font-size:.75rem;color:var(--sombra);text-align:center}
 .torneo-ganador{flex:1 1 100%;background:var(--tinta);color:var(--crema);margin:-10px -14px 6px;padding:8px 14px;font-size:.92rem}
 .torneo-ganador b{color:var(--papel)}
 .torneo-ganador small{color:#bfb59a;font:500 .75rem var(--mono)}
+.ligas-hub{background:var(--crema);border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);padding:10px 14px;margin:10px 0 4px;display:flex;flex-direction:column;gap:8px}
+.ligas-hub>b{font-family:var(--display);font-weight:400;font-size:1.1rem}
+.ligas-hub>span{font-size:.92rem}
+.ligas-hub .chips{justify-content:flex-start;margin:0}
+.liga-links{display:flex;flex-wrap:wrap;gap:4px 18px}
+.liga-links .link{font-weight:800}
+.liga-acc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.liga-acc .btn{font-size:.9rem;padding:8px 14px}
+.liga-echar{background:none;border:0;color:var(--rojo);font:700 .8rem var(--body);cursor:pointer;margin-left:6px}
+.g-caja input.liga-in{font:600 1.05rem var(--body);width:100%;padding:10px;border:3px solid var(--tinta);background:#fff;text-align:center}
+.g-caja .liga-err{color:var(--rojo);font-weight:700;min-height:1.2em;margin:0}
 .torneo-hub>b{font-family:var(--display);font-weight:400;font-size:1.1rem}
 .torneo-hub span{font-size:.92rem;flex:1 1 260px}
 .torneo-hub .link{font-weight:800}
@@ -1017,6 +1028,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
       <p class="aviso" id="ios-ayuda" hidden>Para tenerla como app en el iPhone: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</p>
     </div>
     <div class="chat-novedad" id="chat-novedad" hidden><b>💬 ¡Nuevo! Chat rockero</b><span>Hablá de rock con los que juegan todos los días. Entrás con Google y listo. Eso sí: <b>prohibido spoilear</b>.</span><button class="btn" type="button" data-ir="chat">Entrar al chat</button></div>
+    <div class="chat-novedad" id="liga-novedad" hidden><b>👥 ¡Nuevo! Ligas de amigos</b><span>Armá tu liga, pasale el link a tus amigos y compitan entre ustedes con los desafíos de cada día: ranking de hoy, de la semana y desde que arrancaron.</span><button class="btn" type="button" id="liga-novedad-b">Armar mi liga</button></div>
     <div class="hub">
       <button type="button" data-ir="diario"><svg class="prev" viewBox="0 0 240 110" role="img" aria-label="Tapa pixelada y resultado del día en cuadritos"><rect width="240" height="110" fill="var(--papel)"/><rect x="16" y="10" width="90" height="90" fill="var(--tinta)"/><rect x="18.0" y="12.0" width="14.6" height="14.6" fill="#c9a227"/><rect x="32.3" y="12.0" width="14.6" height="14.6" fill="#8a3b2e"/><rect x="46.7" y="12.0" width="14.6" height="14.6" fill="#d9d2c0"/><rect x="61.0" y="12.0" width="14.6" height="14.6" fill="#8a3b2e"/><rect x="75.3" y="12.0" width="14.6" height="14.6" fill="#b5532a"/><rect x="89.7" y="12.0" width="14.6" height="14.6" fill="#b5532a"/><rect x="18.0" y="26.3" width="14.6" height="14.6" fill="#b5532a"/><rect x="32.3" y="26.3" width="14.6" height="14.6" fill="#1d1b18"/><rect x="46.7" y="26.3" width="14.6" height="14.6" fill="#2f5d50"/><rect x="61.0" y="26.3" width="14.6" height="14.6" fill="#8a3b2e"/><rect x="75.3" y="26.3" width="14.6" height="14.6" fill="#b5532a"/><rect x="89.7" y="26.3" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="18.0" y="40.7" width="14.6" height="14.6" fill="#1d1b18"/><rect x="32.3" y="40.7" width="14.6" height="14.6" fill="#1d1b18"/><rect x="46.7" y="40.7" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="61.0" y="40.7" width="14.6" height="14.6" fill="#b5532a"/><rect x="75.3" y="40.7" width="14.6" height="14.6" fill="#d9d2c0"/><rect x="89.7" y="40.7" width="14.6" height="14.6" fill="#2f5d50"/><rect x="18.0" y="55.0" width="14.6" height="14.6" fill="#8a3b2e"/><rect x="32.3" y="55.0" width="14.6" height="14.6" fill="#5b3a5e"/><rect x="46.7" y="55.0" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="61.0" y="55.0" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="75.3" y="55.0" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="89.7" y="55.0" width="14.6" height="14.6" fill="#6f8fa6"/><rect x="18.0" y="69.3" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="32.3" y="69.3" width="14.6" height="14.6" fill="#1d1b18"/><rect x="46.7" y="69.3" width="14.6" height="14.6" fill="#2f5d50"/><rect x="61.0" y="69.3" width="14.6" height="14.6" fill="#1d1b18"/><rect x="75.3" y="69.3" width="14.6" height="14.6" fill="#3b4a6b"/><rect x="89.7" y="69.3" width="14.6" height="14.6" fill="#6f8fa6"/><rect x="18.0" y="83.7" width="14.6" height="14.6" fill="#2f5d50"/><rect x="32.3" y="83.7" width="14.6" height="14.6" fill="#b5532a"/><rect x="46.7" y="83.7" width="14.6" height="14.6" fill="#b5532a"/><rect x="61.0" y="83.7" width="14.6" height="14.6" fill="#6f8fa6"/><rect x="75.3" y="83.7" width="14.6" height="14.6" fill="#2f5d50"/><rect x="89.7" y="83.7" width="14.6" height="14.6" fill="#5b3a5e"/><rect x="122" y="30" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="142" y="30" width="16" height="16" fill="#e0b43a" stroke="var(--tinta)" stroke-width="1.5"/><rect x="162" y="30" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="182" y="30" width="16" height="16" fill="#e07b2a" stroke="var(--tinta)" stroke-width="1.5"/><rect x="202" y="30" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="122" y="50" width="16" height="16" fill="#1d1b18" stroke="var(--tinta)" stroke-width="1.5"/><rect x="142" y="50" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="162" y="50" width="16" height="16" fill="#e0b43a" stroke="var(--tinta)" stroke-width="1.5"/><rect x="182" y="50" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><rect x="202" y="50" width="16" height="16" fill="#3a8f4f" stroke="var(--tinta)" stroke-width="1.5"/><text x="122" y="22" font-family="var(--display)" font-size="13" fill="var(--tinta)" text-anchor="start">#3</text></svg><small id="t-diario-n">Diario #1</small><b>Tapa del día</b><span>10 tapas pixeladas, las mismas para todos. Una vez por día.</span></button>
       <button type="button" data-ir="tema"><svg class="prev" viewBox="0 0 240 110" role="img" aria-label="Onda de audio y barra de segundos"><rect width="240" height="110" fill="var(--papel)"/><rect x="50.0" y="28.5" width="3.6" height="23" fill="var(--tinta)" opacity="1"/><rect x="56.2" y="19.0" width="3.6" height="42" fill="var(--tinta)" opacity="1"/><rect x="62.4" y="32.0" width="3.6" height="16" fill="var(--tinta)" opacity="1"/><rect x="68.6" y="24.5" width="3.6" height="31" fill="var(--tinta)" opacity="1"/><rect x="74.8" y="21.0" width="3.6" height="38" fill="var(--tinta)" opacity="1"/><rect x="81.0" y="34.0" width="3.6" height="12" fill="var(--sombra)" opacity="0.45"/><rect x="87.2" y="36.0" width="3.6" height="8" fill="var(--sombra)" opacity="0.45"/><rect x="93.4" y="21.0" width="3.6" height="38" fill="var(--sombra)" opacity="0.45"/><rect x="99.6" y="28.0" width="3.6" height="24" fill="var(--sombra)" opacity="0.45"/><rect x="105.8" y="18.5" width="3.6" height="43" fill="var(--sombra)" opacity="0.45"/><rect x="112.0" y="29.0" width="3.6" height="22" fill="var(--sombra)" opacity="0.45"/><rect x="118.2" y="30.0" width="3.6" height="20" fill="var(--sombra)" opacity="0.45"/><rect x="124.4" y="21.0" width="3.6" height="38" fill="var(--sombra)" opacity="0.45"/><rect x="130.6" y="19.0" width="3.6" height="42" fill="var(--sombra)" opacity="0.45"/><rect x="136.8" y="18.5" width="3.6" height="43" fill="var(--sombra)" opacity="0.45"/><rect x="143.0" y="21.0" width="3.6" height="38" fill="var(--sombra)" opacity="0.45"/><rect x="149.2" y="23.5" width="3.6" height="33" fill="var(--sombra)" opacity="0.45"/><rect x="155.4" y="31.5" width="3.6" height="17" fill="var(--sombra)" opacity="0.45"/><rect x="161.6" y="29.0" width="3.6" height="22" fill="var(--sombra)" opacity="0.45"/><rect x="167.8" y="31.5" width="3.6" height="17" fill="var(--sombra)" opacity="0.45"/><rect x="174.0" y="19.5" width="3.6" height="41" fill="var(--sombra)" opacity="0.45"/><rect x="180.2" y="24.0" width="3.6" height="32" fill="var(--sombra)" opacity="0.45"/><rect x="186.4" y="36.0" width="3.6" height="8" fill="var(--sombra)" opacity="0.45"/><rect x="192.6" y="34.0" width="3.6" height="12" fill="var(--sombra)" opacity="0.45"/><rect x="198.8" y="31.0" width="3.6" height="18" fill="var(--sombra)" opacity="0.45"/><rect x="205.0" y="35.0" width="3.6" height="10" fill="var(--sombra)" opacity="0.45"/><rect x="211.2" y="26.5" width="3.6" height="27" fill="var(--sombra)" opacity="0.45"/><rect x="217.4" y="35.5" width="3.6" height="9" fill="var(--sombra)" opacity="0.45"/><circle cx="28" cy="40" r="17" fill="var(--rojo)" stroke="var(--tinta)" stroke-width="2"/><path d="M23 31 L36 40 L23 49 Z" fill="var(--crema)"/><rect x="14" y="74" width="212" height="14" fill="var(--crema)" stroke="var(--tinta)" stroke-width="2"/><rect x="15" y="75" width="13" height="12" fill="var(--tinta)"/><rect x="27.2" y="74" width="2" height="14" fill="var(--sombra)"/><rect x="40.5" y="74" width="2" height="14" fill="var(--sombra)"/><rect x="67.0" y="74" width="2" height="14" fill="var(--sombra)"/><rect x="106.8" y="74" width="2" height="14" fill="var(--sombra)"/><rect x="159.8" y="74" width="2" height="14" fill="var(--sombra)"/><text x="14" y="104" font-family="var(--mono)" font-size="11" fill="var(--tinta)" text-anchor="start">1 seg</text></svg><small>Diario · Con audio</small><b>Adiviná el tema</b><span>Suena 1 segundo de un tema de rock. Cada error te da más.</span></button>
@@ -1360,6 +1372,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
   <section id="v-top" class="card" hidden>
     <h2>Top</h2>
     <div class="torneo-hub" id="torneo-hub" hidden></div>
+    <div class="ligas-hub" id="ligas-hub" hidden></div>
     <div class="chips" id="top-juegos" role="group" aria-label="Juego" style="justify-content:center"></div>
     <div class="chips" id="top-vars" role="group" aria-label="Variante" style="justify-content:center"></div>
     <p class="aviso" id="top-desc"></p>
@@ -2482,8 +2495,8 @@ const TOPS=[
 function topChips(){
   const cfg=TOPS.find(t=>t.id===topTab.t)||TOPS[0];
   $("top-juegos").innerHTML=""; $("top-vars").innerHTML="";
-  TOPS.forEach(t=>{const b=document.createElement("button");b.type="button";b.id="tj-"+t.id;b.textContent=t.n;b.setAttribute("aria-pressed",t===cfg);
-    b.onclick=()=>{topTab={t:t.id,v:t.vars?t.vars[0][0]:"todos"};cargarTop()};$("top-juegos").appendChild(b)});
+  TOPS.forEach(t=>{const b=document.createElement("button");b.type="button";b.id="tj-"+t.id;b.textContent=t.n;b.setAttribute("aria-pressed",t===cfg&&topTab.t!=="liga");
+    b.onclick=()=>{const eraLiga=topTab.t==="liga";topTab={t:t.id,v:t.vars?t.vars[0][0]:"todos"};cargarTop();if(eraLiga)ligasHub()};$("top-juegos").appendChild(b)});
   let v=null;
   if(cfg.vars){ v=cfg.vars.find(x=>x[0]===topTab.v); if(!v){v=cfg.vars[0];topTab.v=v[0]}
     cfg.vars.forEach(([k,n])=>{const b=document.createElement("button");b.type="button";b.id="tv-"+k;b.textContent=n;b.setAttribute("aria-pressed",k===topTab.v);
@@ -2513,6 +2526,8 @@ function filasTop(rows,yo,u){
 }
 const quienEs=f=>f.jugador||("n:"+norm(f.nombre));
 async function cargarTop(){
+  if(topTab.t==="liga") return ligaCargar();
+  $("top-juegos").hidden=false;
   const {cfg,v}=topChips(), cont=$("top-lista");
   if(!TOP_ON){cont.innerHTML=`<p class="aviso">El top todavía no está configurado. Faltan las variables SUPA_URL y SUPA_KEY en Render.</p>`;return}
   cont.innerHTML=`<p class="aviso">Cargando…</p>`;
@@ -2561,6 +2576,10 @@ function rangoTop(rango){
 async function topGeneral(rango,todos=false){
   const [desde,hasta]=rangoTop(rango);
   const filas=await supaFilas(`puntajes?select=nombre,puntos,modo,genero,dia,jugador&dia=gte.${desde}&dia=lte.${hasta}&modo=in.(${DIARIOS.join(",")})&order=id.asc`);
+  const lista=sumarDiarios(filas);
+  return todos?lista:lista.slice(0,20);
+}
+function sumarDiarios(filas){
   const mejor=new Map(), nombres=new Map();
   for(const f of filas){
     const esDiario=f.modo==="diario"||f.modo==="tema"||f.genero==="diario";
@@ -2571,8 +2590,7 @@ async function topGeneral(rango,todos=false){
   }
   const suma=new Map();
   for(const [k,p] of mejor){ const q=k.split("|")[0]; suma.set(q,(suma.get(q)||0)+p) }
-  const lista=[...suma].sort((a,b)=>b[1]-a[1]).map(([q,p])=>({...nombres.get(q),puntos:p}));
-  return todos?lista:lista.slice(0,20);
+  return [...suma].sort((a,b)=>b[1]-a[1]).map(([q,p])=>({...nombres.get(q),puntos:p}));
 }
 // Los avisos diarios se sacaron (2/12): si este navegador los había activado, se borra la suscripción
 setTimeout(async()=>{ try{ if(!("serviceWorker" in navigator)||!("PushManager" in window)) return;
@@ -2640,6 +2658,124 @@ async function torneoHub(){
     el.querySelector("button").onclick=()=>{ topTab={t:"general",v:"torneo"}; cargarTop() };
     el.hidden=false;
   }catch(e){ el.hidden=true }
+}
+
+// ===== Ligas de amigos =====
+// Una liga es un grupo con código: su ranking se arma con los puntajes de los desafíos del día de sus miembros
+// (hoy, la semana del torneo y desde que se creó). Abren el 23/12; la novedad se muestra en el inicio hasta el 29/12.
+const LIGAS_DESDE="2026-12-23";
+const ligasOn=()=>hoyAR()>=LIGAS_DESDE&&(TOP_ON||!!(PREVIA&&SUPA_URL&&!SUPA_URL.startsWith("__")));
+let LIGA_CLAVE_MEM=null, LIGAS=null, ligasCarga=0;
+// clave al azar de este jugador para sus ligas (se guarda con "tapa-", así viaja con la cuenta de Google)
+function ligaClave(){
+  let c=ls.get("tapa-liga-clave")||LIGA_CLAVE_MEM;
+  if(!c){ const a=new Uint8Array(18); crypto.getRandomValues(a); c="lc-"+[...a].map(x=>x.toString(16).padStart(2,"0")).join(""); ls.set("tapa-liga-clave",c); LIGA_CLAVE_MEM=c }
+  return c;
+}
+async function ligaRpc(fn,args){
+  const r=await fetch(`${SUPA_URL}/rest/v1/rpc/${fn}`,{method:"POST",headers:supaHeaders,body:JSON.stringify(args),cache:"no-store"});
+  if(!r.ok) throw new Error((await r.json().catch(()=>({}))).message||r.status); const t=await r.text(); return t?JSON.parse(t):null;
+}
+// abre el ranking de una liga y lo acerca a la pantalla (en el celu queda abajo de todo)
+function ligaVer(c){ topTab={t:"liga",codigo:c,v:"torneo"}; if(vista!=="top") irA("top"); else cargarTop(); ligasHub(true).then(()=>setTimeout(()=>{ const h=$("ligas-hub"); if(h&&!h.hidden) h.scrollIntoView({block:"start",behavior:"smooth"}) },150)) }
+const ligaLink=c=>`${location.origin}/ranking/?liga=${c}`;
+const ligaNombreYo=()=>(ls.get("tapa-nombre")||"").trim().slice(0,20);
+// necesita nombre para entrar a una liga
+const conNombre=fn=>{ if(ligaNombreYo()) fn(); else pedirNombre(fn) };
+async function ligasMias(forzar){
+  if(!forzar&&LIGAS&&Date.now()-ligasCarga<60000) return LIGAS;
+  LIGAS=await ligaRpc("liga_mias",{p_clave:ligaClave(),p_nombre:ligaNombreYo()||null}); ligasCarga=Date.now(); return LIGAS;
+}
+// la caja de arriba del Top: tus ligas, crear una o entrar con un código
+async function ligasHub(forzar){
+  const el=$("ligas-hub"); if(!el) return;
+  if(!ligasOn()||TODO_ROCK||esPasado()){ el.hidden=true; return }
+  let l; try{ l=await ligasMias(forzar) }catch(e){ el.hidden=true; return }
+  const act=topTab.t==="liga"?topTab.codigo:null;
+  el.innerHTML=`<b>👥 Ligas de amigos</b>`+(l.length?`<div class="chips">${l.map(x=>`<button type="button" data-c="${esc(x.codigo)}" aria-pressed="${x.codigo===act}">${esc(x.nombre)} · ${x.miembros}</button>`).join("")}</div>`
+      :`<span>Armá una liga, pasale el link a tus amigos y compitan entre ustedes con los desafíos de cada día.</span>`)+
+    `<div class="liga-links"><button class="link" type="button" data-a="crear">➕ Crear liga</button><button class="link" type="button" data-a="codigo">🔑 Tengo un código</button></div>`;
+  el.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ if(topTab.t==="liga"&&topTab.codigo===b.dataset.c){ topTab={t:"general",v:"torneo"}; cargarTop(); ligasHub() } else ligaVer(b.dataset.c) });
+  el.querySelector('[data-a="crear"]').onclick=()=>conNombre(ligaCrear);
+  el.querySelector('[data-a="codigo"]').onclick=()=>ligaCodigo();
+  el.hidden=false;
+}
+function ligaModal(html){
+  const m=document.createElement("div"); m.className="g-modal"; m.setAttribute("data-clarity-mask","true");
+  m.innerHTML=`<form class="g-caja">${html}<p class="liga-err" aria-live="polite"></p><div class="fila"><button class="link" type="button" data-c="no">Cancelar</button><button class="btn" type="submit">Listo</button></div></form>`;
+  const cerrar=()=>m.remove(); m.querySelector('[data-c="no"]').onclick=cerrar; m.onclick=e=>{ if(e.target===m) cerrar() };
+  document.body.appendChild(m); const i=m.querySelector("input"); if(i) setTimeout(()=>i.focus(),50);
+  return {m,f:m.querySelector("form"),err:t=>m.querySelector(".liga-err").textContent=t,cerrar,btn:m.querySelector('[type="submit"]')};
+}
+function ligaCrear(){
+  const x=ligaModal(`<b>Crear liga</b><p>Ponele un nombre. Después te damos el link para invitar a tus amigos.</p><input class="liga-in" maxlength="30" placeholder="Ej: Los del barrio" required>`);
+  x.btn.textContent="Crear";
+  x.f.onsubmit=async e=>{ e.preventDefault(); const n=x.f.querySelector("input").value.trim().replace(/\s+/g," ");
+    if(n.length<2) return x.err("Poné un nombre un poco más largo");
+    x.btn.disabled=true;
+    try{ const c=await ligaRpc("liga_crear",{p_nombre_liga:n,p_jugador:jugadorId(),p_clave:ligaClave(),p_nombre:ligaNombreYo()});
+      x.cerrar(); ligaVer(c); ligaInvitar(c,n);
+    }catch(er){ x.btn.disabled=false; x.err(/muchas creadas/.test(er.message)?"Ya creaste 5 ligas, no podés crear más":/muchas ligas/.test(er.message)?"Ya estás en 10 ligas: salí de alguna para crear otra":"No se pudo crear. Probá de nuevo") } };
+}
+function ligaCodigo(){
+  const x=ligaModal(`<b>Entrar a una liga</b><p>Escribí el código que te pasaron (6 letras y números).</p><input class="liga-in" maxlength="6" placeholder="ABC123" autocapitalize="characters" required style="text-transform:uppercase;letter-spacing:.15em">`);
+  x.btn.textContent="Entrar";
+  x.f.onsubmit=e=>{ e.preventDefault(); const c=x.f.querySelector("input").value.trim().toUpperCase(); if(!/^[A-Z0-9]{6}$/.test(c)) return x.err("El código tiene 6 letras y números"); x.cerrar(); ligaInvitacion(c) };
+}
+// entrar a una liga (con el link de invitación o con el código)
+async function ligaInvitacion(c){
+  let v; try{ v=(await ligaRpc("liga_ver",{p_codigo:c}))[0] }catch(e){}
+  if(!v){ const x=ligaModal(`<b>No encontré esa liga</b><p>Fijate que el código esté bien escrito.</p>`); x.m.querySelector('[data-c="no"]').hidden=true; x.f.onsubmit=e=>{e.preventDefault();x.cerrar()}; return }
+  const x=ligaModal(`<b>👥 ${esc(v.nombre)}</b><p>Te invitaron a esta liga de amigos (${v.miembros} ${v.miembros===1?"jugador":"jugadores"}). Van a competir con los desafíos de cada día.</p>`);
+  x.btn.textContent="Unirme";
+  x.f.onsubmit=e=>{ e.preventDefault(); x.cerrar(); conNombre(async()=>{
+    let r; try{ r=await ligaRpc("liga_unirse",{p_codigo:c,p_jugador:jugadorId(),p_clave:ligaClave(),p_nombre:ligaNombreYo()}) }catch(er){ r="error" }
+    const msg={llena:"Esa liga ya está llena (100 jugadores)",muchas:"Ya estás en 10 ligas: salí de alguna para entrar a otra",ocupado:"Ya hay alguien en esa liga con tu mismo jugador",no:"Esa liga ya no existe",error:"No se pudo entrar. Probá de nuevo"}[r];
+    if(msg){ const y=ligaModal(`<b>Uy</b><p>${msg}</p>`); y.m.querySelector('[data-c="no"]').hidden=true; y.f.onsubmit=e=>{e.preventDefault();y.cerrar()}; return }
+    ligaVer(c);
+  }) };
+}
+function ligaInvitar(c,nombre){
+  const link=ligaLink(c), txt=`¡Sumate a mi liga "${nombre}" en Juegos Rock! 🎸 Competimos con los desafíos de cada día: ${link}`;
+  const x=ligaModal(`<b>Invitá a tus amigos</b><p>Mandales este link. El código de la liga es <b style="font-family:var(--body);letter-spacing:.12em">${esc(c)}</b>.</p>
+    <a class="btn" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">📲 Mandar por WhatsApp</a>`);
+  x.m.querySelector('[data-c="no"]').textContent="Cerrar"; x.btn.textContent="📋 Copiar link";
+  x.f.onsubmit=e=>{ e.preventDefault(); const ok=()=>{ x.btn.textContent="¡Copiado!"; setTimeout(()=>x.btn.textContent="📋 Copiar link",1800) };
+    if(navigator.share&&matchMedia("(pointer:coarse)").matches) navigator.share({text:txt}).catch(()=>{});
+    else if(navigator.clipboard) navigator.clipboard.writeText(txt).then(ok,()=>x.err(link)); else x.err(link) };
+}
+// el ranking de una liga (en la lista del Top)
+async function ligaCargar(){
+  const c=topTab.codigo, cont=$("top-lista"), pedido=JSON.stringify(topTab);
+  topChips(); $("top-juegos").hidden=true; // en una liga no se muestran los juegos: se vuelve con "Ranking general"
+  const VARS=[["hoy","Hoy"],["torneo","Esta semana"],["total","Desde que empezó"]];
+  $("top-vars").innerHTML=""; $("top-vars").hidden=false;
+  VARS.forEach(([k,n])=>{const b=document.createElement("button");b.type="button";b.textContent=n;b.setAttribute("aria-pressed",k===topTab.v);b.onclick=()=>{topTab.v=k;cargarTop()};$("top-vars").appendChild(b)});
+  try{ await ligasMias(!(LIGAS||[]).some(x=>x.codigo===c)) }catch(e){} if(JSON.stringify(topTab)!==pedido) return;
+  const L=(LIGAS||[]).find(x=>x.codigo===c);
+  $("top-desc").textContent=L?`Liga "${L.nombre}" · código ${c} · suma de los desafíos del día de cada uno, como en el General.`:"";
+  cont.innerHTML=`<p class="aviso">Cargando…</p>`;
+  try{
+    const ms=(await ligaRpc("liga_jugadores",{p_codigo:c})).filter(m=>/^[\w-]{8,60}$/.test(m.jugador));
+    if(!ms.length){ cont.innerHTML=`<p class="aviso">Esta liga ya no existe.</p>`; return }
+    const [desde,hasta]=topTab.v==="total"?[(L&&L.creada)||hoyAR(),hoyAR()]:rangoTop(topTab.v);
+    const filas=await supaFilas(`puntajes?select=nombre,puntos,modo,genero,dia,jugador&dia=gte.${desde}&dia=lte.${hasta}&modo=in.(${DIARIOS.join(",")})&jugador=in.(${ms.map(m=>m.jugador).join(",")})&order=id.asc`);
+    if(JSON.stringify(topTab)!==pedido) return;
+    const pts=new Map(sumarDiarios(filas).map(f=>[f.jugador,f.puntos]));
+    const lista=ms.map(m=>({nombre:m.nombre,jugador:m.jugador,puntos:pts.get(m.jugador)||0})).sort((a,b)=>b.puntos-a.puntos);
+    cont.innerHTML=`<div></div>`; const sub=cont.firstChild; mostrarTop(sub,lista,ls.get("tapa-nombre"),"pts","");
+    if(L&&L.soy_creador) sub.querySelectorAll("li:not(.yo)").forEach((li,i)=>{ const f=lista.filter(x=>x.jugador!==jugadorId())[i]; if(!f) return;
+      const b=document.createElement("button"); b.type="button"; b.className="liga-echar"; b.title="Sacar de la liga"; b.textContent="✕";
+      b.onclick=async()=>{ if(!confirm(`¿Sacar a ${f.nombre} de la liga?`)) return; try{ await ligaRpc("liga_echar",{p_codigo:c,p_clave:ligaClave(),p_jugador:f.jugador}) }catch(e){} ligasHub(true); cargarTop() };
+      li.querySelector(".nom").appendChild(b) });
+    const acc=document.createElement("div"); acc.className="liga-acc";
+    acc.innerHTML=`<button class="btn" type="button" data-a="inv">📲 Invitar amigos</button><button class="btn sec" type="button" data-a="gral">← Ranking general</button><button class="link" type="button" data-a="salir">Salir de la liga</button>`;
+    acc.querySelector('[data-a="gral"]').onclick=()=>{ topTab={t:"general",v:"torneo"}; cargarTop(); ligasHub() };
+    acc.querySelector('[data-a="inv"]').onclick=()=>ligaInvitar(c,L?L.nombre:"");
+    acc.querySelector('[data-a="salir"]').onclick=async()=>{ if(!confirm("¿Salir de esta liga? Si querés volver, te tienen que pasar el link de nuevo.")) return;
+      try{ await ligaRpc("liga_salir",{p_codigo:c,p_clave:ligaClave()}) }catch(e){} topTab={t:"general",v:"torneo"}; await ligasHub(true); cargarTop() };
+    cont.appendChild(acc);
+  }catch(e){ cont.innerHTML=`<p class="aviso">No pude cargar la liga. Probá recargar.</p>` }
 }
 
 // Sube un puntaje de los minijuegos con el nombre guardado y avisa en "el"
@@ -6646,8 +6782,8 @@ function irA(v,como){
     if(v==="banda"){ modoInicial("banda"); (BAN.obj&&BAN.modo===MODO.banda&&BAN.dia===diaSel())?banPintar():banIniciar() }
     return;
   }
-  if(v==="inicio"){ $("v-hub").hidden=false; window.scrollTo(0,0); hubMarcar(); chatHay().then(ok=>{ $("b-chat").hidden=!ok||TODO_ROCK; $("chat-novedad").hidden=!ok||TODO_ROCK||hoyAR()>="2026-12-09"; if(ok&&abrirChat&&!TODO_ROCK) chatPanel(true) }); return }
-  if(v==="top"){ $("v-top").hidden=false; if(G) actualizar(); cargarTop(); torneoHub(); return }
+  if(v==="inicio"){ $("v-hub").hidden=false; window.scrollTo(0,0); hubMarcar(); chatHay().then(ok=>{ $("b-chat").hidden=!ok||TODO_ROCK; $("chat-novedad").hidden=!ok||TODO_ROCK||hoyAR()>="2026-12-09"; $("liga-novedad").hidden=true; if(ligasOn()&&!TODO_ROCK&&hoyAR()<"2026-12-30") ligasMias().then(()=>{ if(vista==="inicio") $("liga-novedad").hidden=false },()=>{}); if(ok&&abrirChat&&!TODO_ROCK) chatPanel(true) }); return }
+  if(v==="top"){ $("v-top").hidden=false; if(G) actualizar(); cargarTop(); torneoHub(); ligasHub(); return }
   if(v==="yo"){ $("v-yo").hidden=false; window.scrollTo(0,0); yoPintar(); return }
   if(v==="marcar"){ $("v-marcar").hidden=false; window.scrollTo(0,0); marIniciar(); return }
   if(v==="contenido"){ $("v-cont").hidden=false; window.scrollTo(0,0); contIniciar(); return }
@@ -7170,6 +7306,8 @@ new MutationObserver(ms=>{
   }
 }).observe(document.body,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:["class","hidden"],characterData:true,childList:true});
 irA(vistaDeRuta(location.pathname),"inicial");
+{ const c=(new URLSearchParams(location.search).get("liga")||"").trim().toUpperCase(); if(/^[A-Z0-9]{6}$/.test(c)&&ligasOn()){ history.replaceState(null,"",conPrevia(location.pathname)); setTimeout(()=>ligaInvitacion(c),600) } }
+$("liga-novedad-b").onclick=()=>{ irA("top"); setTimeout(()=>{ const h=$("ligas-hub"); if(h&&!h.hidden) h.scrollIntoView({block:"center",behavior:"smooth"}); conNombre(ligaCrear) },400) };
 cuentaIniciar(); // si entró con Google, trae y junta su progreso
 srvHechos(); // lo que ya jugaste hoy en otro dispositivo (según el ranking) se marca como jugado
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") srvHechos() });
