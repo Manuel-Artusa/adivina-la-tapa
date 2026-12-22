@@ -32,7 +32,7 @@ const tapaChica = u => String(u || "").replace(/\/\d+x\d+bb\.(jpg|png)$/, "/300x
 const ALIAS = { "Patricio Rey y sus Redonditos de Ricota": "Los Redondos", "Los Fabulosos Cadillacs": "Los Cadillacs", "Andrés Calamaro": "Calamaro", "Luis Alberto Spinetta": "El Flaco Spinetta" };
 const PAIS = { AR: ["argentina", "argentino"], UY: ["uruguaya", "uruguayo"] };
 
-module.exports = function armarBandas({ base, sitio, hoy, goat, clarity }) {
+module.exports = function armarBandas({ base, sitio, hoy, goat, clarity, adsense = "" }) {
   const src = fs.readFileSync("index.html", "utf8");
   const DISCOS = literal(src, "DISCOS") || [], MANUAL = literal(src, "BANDAS_MANUAL") || {}, FIX = literal(src, "BANDAS_FIX") || {};
   let cat = { discos: {}, bandas: {} }; try { cat = JSON.parse(fs.readFileSync("discos.json", "utf8")) } catch (e) {}
@@ -62,7 +62,7 @@ const inicioDe = b => { const d = datos(b), corregido = ((FIX[b] || {}).datos ||
 <link rel="icon" href="/favicon.ico"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap">
 ${goat ? `<script data-goatcounter="https://${goat}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>` : ""}
-${clarity ? `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${clarity}");clarity("set","pantalla","bandas");</script>` : ""}
+${clarity ? `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${clarity}");clarity("set","pantalla","bandas");</script>` : ""}${adsense}
 <style>
 :root{--papel:#f1c232;--tinta:#141210;--rojo:#d7262e;--crema:#fff6dc;--sombra:#8a6d12;--ok:#1f7a3a;--display:"Bowlby One",Impact,"Arial Black",sans-serif;--body:"Archivo","Helvetica Neue",Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box}html,body{margin:0}
