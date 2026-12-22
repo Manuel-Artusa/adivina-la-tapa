@@ -1,0 +1,31 @@
+[
+  {
+    "id": "ligas-reel",
+    "parte": "reel",
+    "tipo": "reel",
+    "caption": "👥 ¡Llegaron las LIGAS DE AMIGOS a Juegos Rock! 🎸\n\nArmá tu liga, pasale el link a tus amigos y compitan con los desafíos de cada día. El ranking se arma solo: hoy, la semana y desde que arrancaron.\n\n¿Quién sabe más de rock en tu grupo? 🤘\n\n👉 juegosrock.com.ar/ligas (link en la bio)\n\nEtiquetá a ese amigo que se cree que sabe más que vos 👇\n\n#rocknacional #juegosrock #rockargentino #trivia #desafio",
+    "video": "ligas-reel.mp4",
+    "portadaMs": 2500
+  },
+  {
+    "id": "ligas-historia",
+    "parte": "reel",
+    "tipo": "historia",
+    "caption": "",
+    "imgs": [
+      "ligas-historia.jpg"
+    ]
+  },
+  {
+    "id": "ligas-carrusel",
+    "parte": "carrusel",
+    "tipo": "carrusel",
+    "caption": "¿Quién sabe más de rock en tu grupo? Ahora lo pueden averiguar 🤘\n\n👥 NUEVO: LIGAS DE AMIGOS\n\n1️⃣ Creá tu liga y ponele nombre\n2️⃣ Pasale el link a tus amigos por WhatsApp\n3️⃣ Jueguen los desafíos de cada día: el ranking se arma solo\n\nRanking de hoy, de la semana y desde que arrancaron. Gratis y sin descargar nada.\n\n🎸 Armá la tuya en juegosrock.com.ar/ligas (link en la bio)\n\n#rocknacional #juegosrock #rockargentino #trivia #desafio",
+    "imgs": [
+      "ligas-placa-1.jpg",
+      "ligas-placa-2.jpg",
+      "ligas-placa-3.jpg",
+      "ligas-placa-4.jpg"
+    ]
+  }
+]
