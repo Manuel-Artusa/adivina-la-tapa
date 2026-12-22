@@ -12,6 +12,7 @@
 //   GOATCOUNTER  código de GoatCounter, ej. juegosrock (opcional, para contar visitas)
 //   CLARITY_ID   id de proyecto de Microsoft Clarity (opcional): mapas de calor y grabaciones de sesiones
 //   ADSENSE_ID   id de editor de Google AdSense (por defecto el de Juegos Rock, es público): anuncios automáticos + ads.txt
+//   ADS_SLOT_ABAJO / ADS_SLOT_COSTADO  ids de las unidades de anuncio fijas (abajo de todo / al costado en compus)
 //   WEB3FORMS_KEY  clave de acceso de web3forms.com (opcional): manda por mail una copia de cada mensaje del buzón
 const fs = require("fs");
 const path = require("path");
@@ -75,6 +76,15 @@ const analytics = (goat ? `<script data-goatcounter="https://${goat}.goatcounter
 const adsNum = ((process.env.ADSENSE_ID || "pub-1462558179772825").match(/\d{10,20}/) || [""])[0];
 const adsCli = adsNum ? "ca-pub-" + adsNum : "";
 const adsense = adsCli ? `\n<meta name="google-adsense-account" content="${adsCli}">\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsCli}" crossorigin="anonymous"></script>` : "";
+const slot = v => ((process.env[v] || "").match(/\d{6,}/) || [""])[0]; // ids de las unidades de anuncio (abajo de todo y al costado)
+base = base.replace("__ADS_CLI__", adsCli).replace("__ADS_ABAJO__", slot("ADS_SLOT_ABAJO")).replace("__ADS_COSTADO__", slot("ADS_SLOT_COSTADO"));
+// la protección de la página (CSP) tiene que dejar pasar a Google AdSense, si no los anuncios nunca cargan
+if (adsCli) {
+  const G = "https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.google.com.ar https://*.googleadservices.com https://*.googletagservices.com https://*.gstatic.com https://*.adtrafficquality.google";
+  base = base.replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' " + G)
+    .replace("frame-src https://accounts.google.com/gsi/", "frame-src https://accounts.google.com/gsi/ " + G)
+    .replace("connect-src 'self'", "connect-src 'self' " + G);
+}
 if (analytics || adsense) base = base.replace("<!--ANALYTICS-->", analytics + adsense);
 
 // Texto visible por página (el mismo que arma la página al navegar)
