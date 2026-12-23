@@ -2370,7 +2370,7 @@ const cuentaDatosLocales=()=>{ const d={}; try{ for(let i=0;i<localStorage.lengt
 function cuentaJuntar(local,nube){
   const out={...local};
   for(const [k,v] of Object.entries(nube||{})){
-    if(!(k in out)||k==="tapa-nombre"||k==="tapa-jugador"){ out[k]=v; continue }
+    if(!(k in out)||k==="tapa-nombre"||k==="tapa-jugador"||k==="tapa-liga-clave"){ out[k]=v; continue }
     let a,b; try{ a=JSON.parse(out[k]); b=JSON.parse(v) }catch(e){ continue }
     if(typeof a==="number"&&typeof b==="number") out[k]=JSON.stringify(Math.max(a,b));
     else if(a&&b&&typeof a==="object"&&typeof b==="object"&&(b.fin||b.terminado)&&!(a.fin||a.terminado)) out[k]=v;
@@ -2391,7 +2391,10 @@ async function cuentaSincronizar(){
     let nombreNuevo=false; try{ nombreNuevo=!!localStorage.getItem("jr-nombre-nuevo") }catch(e){}
     if(nombreNuevo&&local["tapa-nombre"]) junto["tapa-nombre"]=local["tapa-nombre"];
     let cambio=false;
+    // la clave de las ligas es la de la cuenta: si este dispositivo tenía otra, sus ligas se pasan a la de la cuenta
+    const lcVieja=local["tapa-liga-clave"], lcCuenta=junto["tapa-liga-clave"];
     for(const [k,v] of Object.entries(junto)) if(local[k]!==v){ try{ localStorage.setItem(k,v); cambio=true }catch(e){} }
+    if(lcVieja&&lcCuenta&&lcVieja!==lcCuenta&&typeof ligaClaveCambio==="function") ligaClaveCambio(lcVieja);
     const nube=fila&&fila.datos||{}, hayQueSubir=Object.keys(junto).some(k=>nube[k]!==junto[k]);
     if(hayQueSubir) await fetch(`${SUPA_URL}/rest/v1/cuentas`,{method:"POST",headers:{...supaHeaders,Authorization:`Bearer ${t}`,Prefer:"resolution=merge-duplicates,return=minimal"},
       body:JSON.stringify({user_id:x.user_id,datos:junto,actualizado:new Date().toISOString()})}).then(r=>{ if(r.ok&&nombreNuevo) try{ localStorage.removeItem("jr-nombre-nuevo") }catch(e){} });
@@ -2692,6 +2695,26 @@ function ligaClave(){
   if(!c){ const a=new Uint8Array(18); crypto.getRandomValues(a); c="lc-"+[...a].map(x=>x.toString(16).padStart(2,"0")).join(""); ls.set("tapa-liga-clave",c); LIGA_CLAVE_MEM=c }
   return c;
 }
+// claves de ligas que este dispositivo usaba antes de tomar la de la cuenta: se pasan a la nueva (se reintenta si falla)
+const LIGA_VIEJAS="jr-liga-viejas";
+function ligaClaveCambio(vieja){
+  try{ vieja=JSON.parse(vieja) }catch(e){} if(typeof vieja!=="string") return;
+  let l=[]; try{ l=JSON.parse(localStorage.getItem(LIGA_VIEJAS))||[] }catch(e){}
+  if(!l.includes(vieja)) l.push(vieja); try{ localStorage.setItem(LIGA_VIEJAS,JSON.stringify(l)) }catch(e){}
+  LIGA_CLAVE_MEM=null; LIGAS=null;
+  ligaMigrar().then(()=>{ if(vista==="ligas") ligasPintar(); else if(vista==="top") ligasEntrada() });
+}
+let ligaMigrando=null;
+function ligaMigrar(){
+  let l=[]; try{ l=JSON.parse(localStorage.getItem(LIGA_VIEJAS))||[] }catch(e){}
+  if(!l.length||!ligasOn()) return Promise.resolve();
+  return ligaMigrando||(ligaMigrando=(async()=>{
+    const nueva=ligaClave(), quedan=[];
+    for(const v of l){ if(v===nueva) continue; try{ await ligaRpc("liga_mover_clave",{p_vieja:v,p_nueva:nueva}) }catch(e){ quedan.push(v) } }
+    try{ quedan.length?localStorage.setItem(LIGA_VIEJAS,JSON.stringify(quedan)):localStorage.removeItem(LIGA_VIEJAS) }catch(e){}
+    LIGAS=null;
+  })().finally(()=>{ ligaMigrando=null }));
+}
 async function ligaRpc(fn,args){
   const r=await fetch(`${SUPA_URL}/rest/v1/rpc/${fn}`,{method:"POST",headers:supaHeaders,body:JSON.stringify(args),cache:"no-store"});
   if(!r.ok) throw new Error((await r.json().catch(()=>({}))).message||r.status); const t=await r.text(); return t?JSON.parse(t):null;
@@ -2701,6 +2724,7 @@ const ligaNombreYo=()=>(ls.get("tapa-nombre")||"").trim().slice(0,20);
 const conNombre=fn=>{ if(ligaNombreYo()) fn(); else pedirNombre(fn) }; // para entrar a una liga hace falta nombre
 async function ligasMias(forzar){
   if(!forzar&&LIGAS&&Date.now()-ligasCarga<60000) return LIGAS;
+  await ligaMigrar();
   LIGAS=await ligaRpc("liga_mias",{p_clave:ligaClave(),p_nombre:ligaNombreYo()||null}); ligasCarga=Date.now(); return LIGAS;
 }
 // acceso desde el Top
