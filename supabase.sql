@@ -329,6 +329,15 @@ begin
   delete from liga_miembros where liga_id = lid and jugador = p_jugador and clave <> p_clave;
 end $$;
 
+-- pasar las ligas de una clave a otra (cuando el jugador entra con Google en otro dispositivo y se queda con la clave de la cuenta)
+create or replace function liga_mover_clave(p_vieja text, p_nueva text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_vieja is null or p_nueva is null or p_vieja = p_nueva or length(p_vieja) < 20 or length(p_nueva) < 20 then return; end if;
+  delete from liga_miembros m where m.clave = p_vieja and exists (select 1 from liga_miembros o where o.liga_id = m.liga_id and o.clave = p_nueva);
+  update liga_miembros set clave = p_nueva where clave = p_vieja;
+  update ligas set creador_clave = p_nueva where creador_clave = p_vieja;
+end $$;
+
 revoke execute on function liga_ok(text, text, text) from public, anon, authenticated;
 grant execute on function liga_crear(text, text, text, text), liga_ver(text), liga_unirse(text, text, text, text), liga_mias(text, text),
-  liga_jugadores(text), liga_salir(text, text), liga_echar(text, text, text) to anon, authenticated;
+  liga_jugadores(text), liga_salir(text, text), liga_echar(text, text, text), liga_mover_clave(text, text) to anon, authenticated;
