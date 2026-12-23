@@ -39,7 +39,10 @@ drop policy if exists "subir puntaje" on puntajes;
 create policy "ver top" on puntajes for select using (true);
 create policy "subir puntaje" on puntajes for insert with check (
   jugador is not null
-  and dia = (now() at time zone 'America/Argentina/Buenos_Aires')::date
+  -- el día de hoy, o el anterior hasta las 00:30 (un juego empezado antes de la medianoche suma a su día)
+  and (dia = (now() at time zone 'America/Argentina/Buenos_Aires')::date
+       or (dia = (now() at time zone 'America/Argentina/Buenos_Aires')::date - 1
+           and (now() at time zone 'America/Argentina/Buenos_Aires')::time < '00:30'))
   and (
        -- formato viejo (se dejan para no romper puntajes de días anteriores)
        (modo = 'diario' and genero = 'todos' and puntos <= 50)

@@ -2237,7 +2237,7 @@ function textoCompartir(g){
 }
 
 function mostrarFin(){
-  if(G&&G.modo==="diario"&&G.dia&&G.dia!==hoyAR()&&!G.subido) G.pasado=true; // pasó la medianoche mientras jugaba
+  if(G&&G.modo==="diario"&&G.dia&&G.dia!==hoyAR()&&!G.subido&&!diaGracia(G.dia)) G.pasado=true; // pasó la medianoche y ya no está a tiempo
   const g=G, max=RONDAS*5*xDia(G), pct=g.puntos*xDia(G)/max;
   const titulo=pct>=.8?"Disquero de ley":pct>=.5?"Tenés oreja":pct>=.25?"Escuchás de oído":"A la batea a estudiar";
   $("v-juego").hidden=true;
@@ -2456,10 +2456,10 @@ async function subirPuntaje(){
   const g=G, nombre=(ls.get("tapa-nombre")||"").trim().slice(0,20), est=$("top-estado"), b=$("b-subir");
   if(!nombre){ pedirNombre(subirPuntaje); return }
   if(g.subido||g.subiendo) return;
-  if(g.pasado||(g.dia&&g.dia!==hoyAR())){ g.pasado=true; if(est) est.textContent="Día anterior: no suma al ranking."; return }
+  if(g.pasado||(g.dia&&g.dia!==hoyAR()&&!diaGracia(g.dia))){ g.pasado=true; if(est) est.textContent="Día anterior: no suma al ranking."; return }
   g.subiendo=true; if(b) b.disabled=true; if(est) est.textContent="Subiendo tu puntaje…";
   try{
-    const r=await fetch(`${SUPA_URL}/rest/v1/puntajes`,{method:"POST",headers:{...supaHeaders,Prefer:"return=minimal"},body:JSON.stringify({nombre,puntos:g.modo==="diario"?g.puntos*2:g.puntos,modo:g.modo,genero:g.modo==="diario"?"diario":g.genero,jugador:jugadorId()})});
+    const r=await fetch(`${SUPA_URL}/rest/v1/puntajes`,{method:"POST",headers:{...supaHeaders,Prefer:"return=minimal"},body:JSON.stringify({nombre,puntos:g.modo==="diario"?g.puntos*2:g.puntos,modo:g.modo,genero:g.modo==="diario"?"diario":g.genero,jugador:jugadorId(),...(g.dia&&g.dia!==hoyAR()?{dia:g.dia}:{})})});
     if(!r.ok&&r.status!==409) throw new Error(r.status);
     g.subido=true; guardarDiario(); TOP1.t=0;
     if(G===g&&$("v-fin")&&!$("v-fin").hidden) mostrarFin();
@@ -2840,21 +2840,22 @@ async function ligaPintar(){
 async function topAuto(modo,genero,puntos,el){
   diaVigilar();
   if(genero==="diario") compPanel(modo,el,puntos);
-  if(esPasado()){ if(el){const sp=document.createElement("span");sp.className="nota-top";sp.textContent=" · día anterior, no suma al ranking";el.appendChild(sp)} return }
+  const cruce=!!DIA_FIJO&&diaGracia(DIA_SEL), dia=cruce?DIA_SEL:hoyAR(); // empezado antes de las 0: suma a su día
+  if(esPasado()&&!cruce){ if(el){const sp=document.createElement("span");sp.className="nota-top";sp.textContent=" · día anterior, no suma al ranking";el.appendChild(sp)} return }
   if(!TOP_ON) return;
   const nombre=(ls.get("tapa-nombre")||"").trim().slice(0,20);
   if(!nombre){ pedirNombre(()=>topAuto(modo,genero,puntos,el)); return }
   const nota=t=>{ if(!el) return; let sp=el.querySelector(".nota-top"); if(!sp){sp=document.createElement("span");sp.className="nota-top";el.appendChild(sp)} sp.textContent=" · "+t };
-  const pts=Math.max(0,Math.min(500,Math.round(puntos))), res=await topEnviar({modo,genero,puntos:pts,dia:hoyAR()},nombre);
+  const pts=Math.max(0,Math.min(500,Math.round(puntos))), res=await topEnviar({modo,genero,puntos:pts,dia},nombre);
   if(res==="ok"){ nota("subido al top ✔"); TOP1.t=0 }
-  else if(res==="ya") nota("ya estaba en el top de hoy");
-  else { topPendiente({modo,genero,puntos:pts,dia:hoyAR()}); nota("no se pudo subir al top: se reintenta solo apenas haya conexión") }
+  else if(res==="ya") nota(cruce?"ya estaba en el top de ese día":"ya estaba en el top de hoy");
+  else { topPendiente({modo,genero,puntos:pts,dia}); nota("no se pudo subir al top: se reintenta solo apenas haya conexión") }
 }
 // Si un puntaje no se pudo subir (sin conexión, mala señal), queda guardado y se reintenta solo:
 // al volver la conexión, la pestaña o la app, y al abrir la página. Solo sirve el mismo día (el top es del día).
 async function topEnviar(x,nombre){
   try{
-    const r=await fetch(`${SUPA_URL}/rest/v1/puntajes`,{method:"POST",headers:{...supaHeaders,Prefer:"return=minimal"},body:JSON.stringify({nombre,puntos:x.puntos,modo:x.modo,genero:x.genero,jugador:jugadorId()})});
+    const r=await fetch(`${SUPA_URL}/rest/v1/puntajes`,{method:"POST",headers:{...supaHeaders,Prefer:"return=minimal"},body:JSON.stringify({nombre,puntos:x.puntos,modo:x.modo,genero:x.genero,jugador:jugadorId(),...(x.dia&&x.dia!==hoyAR()?{dia:x.dia}:{})})});
     if(r.status===409) return "ya"; if(r.ok) return "ok";
     return r.status>=500||r.status===429?"red":"no"; // 4xx: el servidor no lo acepta (no tiene sentido reintentar)
   }catch(e){ return "red" }
@@ -2867,7 +2868,7 @@ async function topReintentar(){
   if(topReintentando||!TOP_ON||PREVIA) return; const l=topPendientes(); if(!l.length) return; topReintentando=true;
   try{
     const nombre=(ls.get("tapa-nombre")||"").trim().slice(0,20), hoy=hoyAR(), quedan=[];
-    for(const x of l){ if(x.dia!==hoy||!nombre) continue; const res=await topEnviar(x,nombre); if(res==="ok"){ TOP1.t=0; contar("top-reintento-ok") } else if(res==="red") quedan.push(x) }
+    for(const x of l){ if((x.dia!==hoy&&!diaGracia(x.dia))||!nombre) continue; const res=await topEnviar(x,nombre); if(res==="ok"){ TOP1.t=0; contar("top-reintento-ok") } else if(res==="red") quedan.push(x) }
     topGuardarPend(quedan);
   }finally{ topReintentando=false }
 }
@@ -3308,16 +3309,19 @@ const diaSel=()=>DIA_SEL||hoyAR();
 const esPasado=()=>!!DIA_SEL&&DIA_SEL!==hoyAR();
 // Si pasa la medianoche mientras jugás, el juego abierto sigue siendo del día en que lo empezaste:
 // se termina como día anterior (no suma al ranking del día nuevo). En el inicio se pasa solo al día nuevo.
-let DIA_ABIERTO=hoyAR(), DIA_FIJO=false;
+// Lo que se termina hasta las 00:30 suma al día en que se empezó (el servidor acepta el día anterior hasta esa hora)
+let DIA_ABIERTO=hoyAR(), DIA_FIJO=false, DIA_CRUCE=null;
+const horaAR=()=>new Intl.DateTimeFormat("en-GB",{timeZone:"America/Argentina/Buenos_Aires",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
+const diaGracia=d=>!PREVIA&&!!d&&d===sumarDias(hoyAR(),-1)&&horaAR()<"00:30";
 const VISTAS_SIN_JUEGO=["inicio","top","yo","ligas"];
 function diaVigilar(){
-  if(PREVIA) return; const h=hoyAR(); if(h===DIA_ABIERTO) return; const ant=DIA_ABIERTO; DIA_ABIERTO=h;
+  if(PREVIA) return; const h=hoyAR(); if(h===DIA_ABIERTO) return; const ant=DIA_ABIERTO; DIA_ABIERTO=h; DIA_CRUCE=ant;
   if(DIA_SEL) return; // ya estaba jugando un día anterior
   if(VISTAS_SIN_JUEGO.includes(vista)) elegirDia(h);
   else { DIA_SEL=ant; DIA_FIJO=vista }
 }
 setInterval(diaVigilar,10000); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") diaVigilar() });
-const kDia=(base,dia=diaSel(),pasado=dia!==hoyAR())=>`${base}${pasado?"p":""}-${dia}`;
+const kDia=(base,dia=diaSel(),pasado=dia!==hoyAR()&&!(dia===DIA_CRUCE&&diaGracia(dia)))=>`${base}${pasado?"p":""}-${dia}`;
 const baseDe=j=>j==="diario"?"tapa-d":j==="tema"?"tapa-tema":`tapa-${j}-dia`;
 // Estado guardado de un día: lo jugado en su fecha o, si no, lo jugado después como día anterior
 const leerDia=(base,dia=diaSel())=>ls.get(`${base}-${dia}`)||(dia!==hoyAR()?ls.get(`${base}p-${dia}`):null);
