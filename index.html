@@ -2237,6 +2237,7 @@ function textoCompartir(g){
 }
 
 function mostrarFin(){
+  if(G&&G.modo==="diario"&&G.dia&&G.dia!==hoyAR()&&!G.subido) G.pasado=true; // pasó la medianoche mientras jugaba
   const g=G, max=RONDAS*5*xDia(G), pct=g.puntos*xDia(G)/max;
   const titulo=pct>=.8?"Disquero de ley":pct>=.5?"Tenés oreja":pct>=.25?"Escuchás de oído":"A la batea a estudiar";
   $("v-juego").hidden=true;
@@ -2455,6 +2456,7 @@ async function subirPuntaje(){
   const g=G, nombre=(ls.get("tapa-nombre")||"").trim().slice(0,20), est=$("top-estado"), b=$("b-subir");
   if(!nombre){ pedirNombre(subirPuntaje); return }
   if(g.subido||g.subiendo) return;
+  if(g.pasado||(g.dia&&g.dia!==hoyAR())){ g.pasado=true; if(est) est.textContent="Día anterior: no suma al ranking."; return }
   g.subiendo=true; if(b) b.disabled=true; if(est) est.textContent="Subiendo tu puntaje…";
   try{
     const r=await fetch(`${SUPA_URL}/rest/v1/puntajes`,{method:"POST",headers:{...supaHeaders,Prefer:"return=minimal"},body:JSON.stringify({nombre,puntos:g.modo==="diario"?g.puntos*2:g.puntos,modo:g.modo,genero:g.modo==="diario"?"diario":g.genero,jugador:jugadorId()})});
@@ -2836,6 +2838,7 @@ async function ligaPintar(){
 
 // Sube un puntaje de los minijuegos con el nombre guardado y avisa en "el"
 async function topAuto(modo,genero,puntos,el){
+  diaVigilar();
   if(genero==="diario") compPanel(modo,el,puntos);
   if(esPasado()){ if(el){const sp=document.createElement("span");sp.className="nota-top";sp.textContent=" · día anterior, no suma al ranking";el.appendChild(sp)} return }
   if(!TOP_ON) return;
@@ -3303,6 +3306,17 @@ const mezR=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0
 let DIA_SEL=null;
 const diaSel=()=>DIA_SEL||hoyAR();
 const esPasado=()=>!!DIA_SEL&&DIA_SEL!==hoyAR();
+// Si pasa la medianoche mientras jugás, el juego abierto sigue siendo del día en que lo empezaste:
+// se termina como día anterior (no suma al ranking del día nuevo). En el inicio se pasa solo al día nuevo.
+let DIA_ABIERTO=hoyAR(), DIA_FIJO=false;
+const VISTAS_SIN_JUEGO=["inicio","top","yo","ligas"];
+function diaVigilar(){
+  if(PREVIA) return; const h=hoyAR(); if(h===DIA_ABIERTO) return; const ant=DIA_ABIERTO; DIA_ABIERTO=h;
+  if(DIA_SEL) return; // ya estaba jugando un día anterior
+  if(VISTAS_SIN_JUEGO.includes(vista)) elegirDia(h);
+  else { DIA_SEL=ant; DIA_FIJO=vista }
+}
+setInterval(diaVigilar,10000); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") diaVigilar() });
 const kDia=(base,dia=diaSel(),pasado=dia!==hoyAR())=>`${base}${pasado?"p":""}-${dia}`;
 const baseDe=j=>j==="diario"?"tapa-d":j==="tema"?"tapa-tema":`tapa-${j}-dia`;
 // Estado guardado de un día: lo jugado en su fecha o, si no, lo jugado después como día anterior
@@ -3335,7 +3349,7 @@ const MODO={ahorcado:"diario",antes:"diario",orden:"diario",abre:"diario",conexi
 const MODO_ELEGIDO=new Set();
 const claveDia=j=>kDia(`tapa-${j}-dia`);
 const diaHecho=j=>leerDia(`tapa-${j}-dia`)||(srvPuntos(j)!=null?{puntos:srvPuntos(j),detalle:`${srvPuntos(j)} puntos (lo jugaste en otro dispositivo)`,otro:true}:null);
-const diaCerrar=(j,puntos,detalle)=>{ ls.set(claveDia(j),{puntos,detalle}); contar((esPasado()?"termino-pasado-":"termino-")+j) };
+const diaCerrar=(j,puntos,detalle)=>{ diaVigilar(); ls.set(claveDia(j),{puntos,detalle}); contar((esPasado()?"termino-pasado-":"termino-")+j) };
 // Contador de visitas (GoatCounter): solo funciona si está configurado en Render
 function contar(evento){ try{ if(window.goatcounter&&window.goatcounter.count) window.goatcounter.count({path:evento,title:evento,event:true}) }catch(e){} }
 const nDia=()=>numDiario(diaSel());
@@ -6811,6 +6825,7 @@ function irA(v,como){
     try{ if(como==="inicial") history.replaceState({v},"",url); else if(como!=="pop"&&location.pathname!==RUTAS[v]) history.pushState({v},"",url) }catch(e){}
   }
   seoAplicar(v);
+  if(DIA_FIJO&&v!==DIA_FIJO){ DIA_FIJO=false; if(DIA_SEL&&DIA_SEL!==hoyAR()) elegirDia(hoyAR()) } // sale del juego que quedó del día anterior
   vista=v; if(v!=="inicio") contar("juego-"+v);
   try{ if(window.clarity) clarity("set","pantalla",v) }catch(e){}
   const tab=v==="top"||v==="ligas"?"top":v==="yo"?"yo":TODO_ROCK?"todo":"inicio";
