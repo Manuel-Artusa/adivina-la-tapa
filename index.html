@@ -916,27 +916,27 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
   #festejo{display:none}
 }
 
-/* ===== Navidad (del 23/12 al 2/1): nieve que cae atrás, nieve que se junta arriba de las tarjetas, arbolito y gorro ===== */
-@property --nv{syntax:'<length>';inherits:true;initial-value:0px}
-@keyframes nevar{from{--nv:0px}to{--nv:10px}}
-body.navidad{--nv:10px;animation:nevar 45s ease-out both}
+/* ===== Navidad (del 23/12 al 2/1): nieve que cae atrás, nieve juntada sobre las tarjetas y arbolito. El botón ❄ la apaga ===== */
 #nieve{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-body.navidad .card,body.navidad .hub button:not(.top1),body.navidad .tabs{
-  background-image:radial-gradient(ellipse at 50% 0,#fff 0 var(--nv),transparent calc(var(--nv) + .7px)),radial-gradient(ellipse at 50% 0,#fff 0 calc(var(--nv) * .75),transparent calc(calc(var(--nv) * .75) + .7px)),linear-gradient(#fff,#fff),
-    radial-gradient(ellipse at 50% 0,#cfdae6 0 var(--nv),transparent calc(var(--nv) + .7px)),radial-gradient(ellipse at 50% 0,#cfdae6 0 calc(var(--nv) * .75),transparent calc(calc(var(--nv) * .75) + .7px));
-  background-size:34px calc(var(--nv) * 1.5),21px calc(var(--nv) * 1.25),100% calc(var(--nv) * .55),34px calc(var(--nv) * 1.5 + 2px),21px calc(var(--nv) * 1.25 + 2px);
-  background-repeat:repeat-x,repeat-x,no-repeat,repeat-x,repeat-x;
-  background-position:4px 0,15px 0,0 0,4px 2px,15px 2px}
-body.navidad .logo{position:relative}
-body.navidad .logo::before{content:"";position:absolute;left:-.2em;top:-.42em;width:.78em;height:.62em;transform:rotate(-16deg);pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 40'%3E%3Cpath d='M6 30 C10 14 22 4 36 6 C42 7 46 14 44 22 C40 16 34 14 30 16 Z' fill='%23d7262e' stroke='%23141210' stroke-width='2.5'/%3E%3Crect x='2' y='27' width='40' height='10' rx='5' fill='%23fff' stroke='%23141210' stroke-width='2.5'/%3E%3Ccircle cx='44' cy='24' r='5' fill='%23fff' stroke='%23141210' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat center/contain}
+body.nevando .hub button:not(.top1){overflow:visible}
+@media (min-width:641px){body.nevando .tabs{position:relative}} /* en el celu ya es fija (abajo) */
+body.nevando .hub button:not(.top1)::before,body.nevando .tabs::before{content:"";position:absolute;left:-7px;right:-7px;top:-13px;height:17px;pointer-events:none;z-index:2;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 18'%3E%3Cpath d='M1 17 C0 10 4 5 10 6 C13 1 22 0 27 4 C32 2 40 4 42 8 C48 7 56 10 60 14 C62 15 63 17 63 18 L1 18 Z' fill='%23c9d5e3'/%3E%3Cpath d='M1 15 C0 9 4 4 10 5 C13 0 22 -1 27 3 C32 1 40 3 42 7 C48 6 56 9 60 13 C62 14 63 15 63 16 L1 16 Z' fill='%23fff'/%3E%3C/svg%3E") left bottom/64px 17px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 18'%3E%3Cg transform='translate%2864 0%29 scale%28-1 1%29'%3E%3Cpath d='M1 17 C0 11 3 6 9 7 C12 2 20 1 25 5 C31 3 37 6 39 9 C46 9 53 11 58 15 C61 16 63 17 63 18 L1 18 Z' fill='%23c9d5e3'/%3E%3Cpath d='M1 15 C0 10 3 5 9 6 C12 1 20 0 25 4 C31 2 37 5 39 8 C46 8 53 10 58 14 C61 15 63 15 63 16 L1 16 Z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E") right bottom/64px 17px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 12'%3E%3Cpath d='M0 12 C2 7 7 5 11 6 C14 2 21 2 24 6 C28 6 32 9 34 12 Z' fill='%23c9d5e3'/%3E%3Cpath d='M0 11 C2 6 7 4 11 5 C14 1 21 1 24 5 C28 5 32 8 34 11 Z' fill='%23fff'/%3E%3C/svg%3E") 62% bottom/34px 11px no-repeat;
+  transform-origin:50% 100%;animation:nieve-junta 2.4s var(--suave) .6s both}
+body.nevando .tabs::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 18'%3E%3Cpath d='M1 17 C0 10 4 5 10 6 C13 1 22 0 27 4 C32 2 40 4 42 8 C48 7 56 10 60 14 C62 15 63 17 63 18 L1 18 Z' fill='%23c9d5e3'/%3E%3Cpath d='M1 15 C0 9 4 4 10 5 C13 0 22 -1 27 3 C32 1 40 3 42 7 C48 6 56 9 60 13 C62 14 63 15 63 16 L1 16 Z' fill='%23fff'/%3E%3C/svg%3E") left bottom/64px 17px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 18'%3E%3Cg transform='translate%2864 0%29 scale%28-1 1%29'%3E%3Cpath d='M1 17 C0 11 3 6 9 7 C12 2 20 1 25 5 C31 3 37 6 39 9 C46 9 53 11 58 15 C61 16 63 17 63 18 L1 18 Z' fill='%23c9d5e3'/%3E%3Cpath d='M1 15 C0 10 3 5 9 6 C12 1 20 0 25 4 C31 2 37 5 39 8 C46 8 53 10 58 14 C61 15 63 15 63 16 L1 16 Z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E") right bottom/64px 17px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 12'%3E%3Cpath d='M0 12 C2 7 7 5 11 6 C14 2 21 2 24 6 C28 6 32 9 34 12 Z' fill='%23c9d5e3'/%3E%3Cpath d='M0 11 C2 6 7 4 11 5 C14 1 21 1 24 5 C28 5 32 8 34 11 Z' fill='%23fff'/%3E%3C/svg%3E") 38% bottom/34px 11px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 12'%3E%3Cpath d='M0 12 C2 7 7 5 11 6 C14 2 21 2 24 6 C28 6 32 9 34 12 Z' fill='%23c9d5e3'/%3E%3Cpath d='M0 11 C2 6 7 4 11 5 C14 1 21 1 24 5 C28 5 32 8 34 11 Z' fill='%23fff'/%3E%3C/svg%3E") 80% bottom/34px 11px no-repeat}
+@keyframes nieve-junta{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
 body.navidad header h1{display:flex;align-items:flex-end;gap:.18em}
 .arbolito{display:none;width:.95em;height:1.25em;flex:none;margin-bottom:.02em}
 body.navidad .arbolito{display:block}
 .arbolito .luz{animation:titila 1.6s ease-in-out infinite}
 .arbolito .luz:nth-of-type(2n){animation-delay:.5s}.arbolito .luz:nth-of-type(3n){animation-delay:1s}
 @keyframes titila{0%,100%{opacity:1}50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){body.navidad{animation:none}.arbolito .luz{animation:none}}
+#b-nieve{position:fixed;left:18px;bottom:18px;z-index:35;width:48px;height:48px;display:grid;place-items:center;font-size:1.5rem;line-height:1;cursor:pointer;
+  background:var(--tinta);color:#fff;border:3px solid var(--tinta);box-shadow:4px 4px 0 var(--rojo);padding:0}
+#b-nieve[aria-pressed=false]{background:var(--crema);color:var(--sombra);box-shadow:4px 4px 0 var(--tinta)}
+#b-nieve[aria-pressed=false]::after{content:"";position:absolute;width:30px;height:3px;background:var(--rojo);transform:rotate(-45deg)}
+@media (max-width:640px){#b-nieve{bottom:calc(100px + env(safe-area-inset-bottom));left:12px;width:38px;height:38px;font-size:1.15rem;box-shadow:3px 3px 0 var(--rojo)}#b-nieve[aria-pressed=false]::after{width:24px}}
+@media (prefers-reduced-motion:reduce){body.nevando .hub button:not(.top1)::before,body.nevando .tabs::before{animation:none}.arbolito .luz{animation:none}}
 </style>
 </head>
 <body>
@@ -7409,27 +7409,34 @@ irA(vistaDeRuta(location.pathname),"inicial");
 $("liga-novedad-b").onclick=()=>{ LIGA_SEL=null; irA("ligas") };
 $("ligas-entrada").onclick=()=>{ LIGA_SEL=null; irA("ligas") };
 cuentaIniciar(); // si entró con Google, trae y junta su progreso
-// ===== Navidad: del 23/12 al 2/1 (el 3 de enero se apaga sola) =====
+// ===== Navidad: del 23/12 al 2/1 (el 3 de enero se apaga sola). El botón ❄ prende y apaga la nieve (se recuerda en el dispositivo) =====
 (function navidad(){
   const d=hoyAR(); if(d<"2026-12-23"||d>="2027-01-03") return;
   document.body.classList.add("navidad");
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const c=document.createElement("canvas"); c.id="nieve"; c.setAttribute("aria-hidden","true"); document.body.prepend(c);
-  const x=c.getContext("2d"); let W=0,H=0,R=1,copos=[],ult=0,activo=true;
-  const medir=()=>{ R=Math.min(2,devicePixelRatio||1); W=innerWidth; H=innerHeight; c.width=W*R; c.height=H*R;
-    const n=Math.round(Math.min(110,W*H/9000)); while(copos.length<n) copos.push(nuevo(true)); copos.length=n };
+  let on=true; try{ on=localStorage.getItem("jr-nieve")!=="no" }catch(e){}
+  const quieto=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bt=document.createElement("button"); bt.type="button"; bt.id="b-nieve"; bt.textContent="❄";
+  document.body.appendChild(bt);
+  let c=null,x=null,W=0,H=0,R=1,copos=[],ult=0,corre=false;
   const nuevo=arriba=>({x:Math.random()*W,y:arriba?Math.random()*H:-8,r:1+Math.random()*2.6,v:18+Math.random()*34,f:Math.random()*6.3,a:.55+Math.random()*.45});
+  const medir=()=>{ if(!c) return; R=Math.min(2,devicePixelRatio||1); W=innerWidth; H=innerHeight; c.width=W*R; c.height=H*R;
+    const n=Math.round(Math.min(110,W*H/9000)); while(copos.length<n) copos.push(nuevo(true)); copos.length=n };
   function paso(t){
-    if(!activo) return; const dt=Math.min(.05,(t-(ult||t))/1000); ult=t;
+    if(!on||document.hidden){ corre=false; return } const dt=Math.min(.05,(t-(ult||t))/1000); ult=t;
     x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
     for(const p of copos){ p.y+=p.v*dt; p.f+=dt*.9; p.x+=Math.sin(p.f)*p.r*8*dt;
-      if(p.y>H+6){ Object.assign(p,nuevo(false)) } if(p.x<-6) p.x=W+6; else if(p.x>W+6) p.x=-6;
+      if(p.y>H+6) Object.assign(p,nuevo(false)); if(p.x<-6) p.x=W+6; else if(p.x>W+6) p.x=-6;
       x.globalAlpha=p.a; x.fillStyle="#fff"; x.beginPath(); x.arc(p.x,p.y,p.r,0,6.283); x.fill() }
     requestAnimationFrame(paso);
   }
-  medir(); addEventListener("resize",medir);
-  document.addEventListener("visibilitychange",()=>{ activo=!document.hidden; if(activo){ ult=0; requestAnimationFrame(paso) } });
-  requestAnimationFrame(paso);
+  const arrancar=()=>{ if(quieto||!on||corre||document.hidden) return;
+    if(!c){ c=document.createElement("canvas"); c.id="nieve"; c.setAttribute("aria-hidden","true"); document.body.prepend(c); x=c.getContext("2d"); medir(); addEventListener("resize",medir) }
+    c.hidden=false; corre=true; ult=0; requestAnimationFrame(paso) };
+  const aplicar=()=>{ document.body.classList.toggle("nevando",on); bt.setAttribute("aria-pressed",on); bt.setAttribute("aria-label",on?"Apagar la nieve":"Prender la nieve"); bt.title=on?"Apagar la nieve":"Prender la nieve";
+    if(on) arrancar(); else if(c) c.hidden=true };
+  bt.onclick=()=>{ on=!on; try{ localStorage.setItem("jr-nieve",on?"si":"no") }catch(e){} aplicar() };
+  document.addEventListener("visibilitychange",arrancar);
+  aplicar();
 })();
 
 srvHechos(); // lo que ya jugaste hoy en otro dispositivo (según el ranking) se marca como jugado
