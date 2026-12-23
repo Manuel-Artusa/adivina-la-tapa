@@ -915,6 +915,28 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
   html{scroll-behavior:auto}
   #festejo{display:none}
 }
+
+/* ===== Navidad (del 23/12 al 2/1): nieve que cae atrás, nieve que se junta arriba de las tarjetas, arbolito y gorro ===== */
+@property --nv{syntax:'<length>';inherits:true;initial-value:0px}
+@keyframes nevar{from{--nv:0px}to{--nv:10px}}
+body.navidad{--nv:10px;animation:nevar 45s ease-out both}
+#nieve{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+body.navidad .card,body.navidad .hub button:not(.top1),body.navidad .tabs{
+  background-image:radial-gradient(ellipse at 50% 0,#fff 0 var(--nv),transparent calc(var(--nv) + .7px)),radial-gradient(ellipse at 50% 0,#fff 0 calc(var(--nv) * .75),transparent calc(calc(var(--nv) * .75) + .7px)),linear-gradient(#fff,#fff),
+    radial-gradient(ellipse at 50% 0,#cfdae6 0 var(--nv),transparent calc(var(--nv) + .7px)),radial-gradient(ellipse at 50% 0,#cfdae6 0 calc(var(--nv) * .75),transparent calc(calc(var(--nv) * .75) + .7px));
+  background-size:34px calc(var(--nv) * 1.5),21px calc(var(--nv) * 1.25),100% calc(var(--nv) * .55),34px calc(var(--nv) * 1.5 + 2px),21px calc(var(--nv) * 1.25 + 2px);
+  background-repeat:repeat-x,repeat-x,no-repeat,repeat-x,repeat-x;
+  background-position:4px 0,15px 0,0 0,4px 2px,15px 2px}
+body.navidad .logo{position:relative}
+body.navidad .logo::before{content:"";position:absolute;left:-.2em;top:-.42em;width:.78em;height:.62em;transform:rotate(-16deg);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 40'%3E%3Cpath d='M6 30 C10 14 22 4 36 6 C42 7 46 14 44 22 C40 16 34 14 30 16 Z' fill='%23d7262e' stroke='%23141210' stroke-width='2.5'/%3E%3Crect x='2' y='27' width='40' height='10' rx='5' fill='%23fff' stroke='%23141210' stroke-width='2.5'/%3E%3Ccircle cx='44' cy='24' r='5' fill='%23fff' stroke='%23141210' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat center/contain}
+body.navidad header h1{display:flex;align-items:flex-end;gap:.18em}
+.arbolito{display:none;width:.95em;height:1.25em;flex:none;margin-bottom:.02em}
+body.navidad .arbolito{display:block}
+.arbolito .luz{animation:titila 1.6s ease-in-out infinite}
+.arbolito .luz:nth-of-type(2n){animation-delay:.5s}.arbolito .luz:nth-of-type(3n){animation-delay:1s}
+@keyframes titila{0%,100%{opacity:1}50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){body.navidad{animation:none}.arbolito .luz{animation:none}}
 </style>
 </head>
 <body>
@@ -933,7 +955,7 @@ body.principal #generos,body.principal #tema-gen{display:none!important} /* en l
 <div class="pub pub-lado" id="pub-costado" hidden><span class="pub-et">Publicidad</span></div>
 <div class="wrap" id="wrap">
   <header>
-    <h1><button type="button" class="logo" id="logo" aria-label="Ir al inicio">Juegos<br><span>Rock</span></button></h1>
+    <h1><button type="button" class="logo" id="logo" aria-label="Ir al inicio">Juegos<br><span>Rock</span></button><svg class="arbolito" viewBox="0 0 40 52" aria-hidden="true"><rect x="16" y="42" width="8" height="9" fill="#6b3d1e" stroke="#141210" stroke-width="2"/><path d="M20 4 L34 22 H27 L37 34 H28 L38 44 H2 L12 34 H3 L13 22 H6 Z" fill="#1f7a3a" stroke="#141210" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 1 l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="#f1c232" stroke="#141210" stroke-width="1.6" stroke-linejoin="round"/><circle class="luz" cx="17" cy="19" r="2.2" fill="#d7262e"/><circle class="luz" cx="25" cy="28" r="2.2" fill="#fff6dc"/><circle class="luz" cx="13" cy="31" r="2.2" fill="#f1c232"/><circle class="luz" cx="21" cy="38" r="2.2" fill="#d7262e"/><circle class="luz" cx="30" cy="40" r="2.2" fill="#6fb3d9"/><circle class="luz" cx="9" cy="41" r="2.2" fill="#fff6dc"/></svg></h1>
     <div class="stats"><span id="lbl-modo"></span> <b id="ronda"></b></div>
     <div class="stats"><span id="lbl-pts"></span> <b id="pts"></b></div>
   </header>
@@ -7387,6 +7409,29 @@ irA(vistaDeRuta(location.pathname),"inicial");
 $("liga-novedad-b").onclick=()=>{ LIGA_SEL=null; irA("ligas") };
 $("ligas-entrada").onclick=()=>{ LIGA_SEL=null; irA("ligas") };
 cuentaIniciar(); // si entró con Google, trae y junta su progreso
+// ===== Navidad: del 23/12 al 2/1 (el 3 de enero se apaga sola) =====
+(function navidad(){
+  const d=hoyAR(); if(d<"2026-12-23"||d>="2027-01-03") return;
+  document.body.classList.add("navidad");
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c=document.createElement("canvas"); c.id="nieve"; c.setAttribute("aria-hidden","true"); document.body.prepend(c);
+  const x=c.getContext("2d"); let W=0,H=0,R=1,copos=[],ult=0,activo=true;
+  const medir=()=>{ R=Math.min(2,devicePixelRatio||1); W=innerWidth; H=innerHeight; c.width=W*R; c.height=H*R;
+    const n=Math.round(Math.min(110,W*H/9000)); while(copos.length<n) copos.push(nuevo(true)); copos.length=n };
+  const nuevo=arriba=>({x:Math.random()*W,y:arriba?Math.random()*H:-8,r:1+Math.random()*2.6,v:18+Math.random()*34,f:Math.random()*6.3,a:.55+Math.random()*.45});
+  function paso(t){
+    if(!activo) return; const dt=Math.min(.05,(t-(ult||t))/1000); ult=t;
+    x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
+    for(const p of copos){ p.y+=p.v*dt; p.f+=dt*.9; p.x+=Math.sin(p.f)*p.r*8*dt;
+      if(p.y>H+6){ Object.assign(p,nuevo(false)) } if(p.x<-6) p.x=W+6; else if(p.x>W+6) p.x=-6;
+      x.globalAlpha=p.a; x.fillStyle="#fff"; x.beginPath(); x.arc(p.x,p.y,p.r,0,6.283); x.fill() }
+    requestAnimationFrame(paso);
+  }
+  medir(); addEventListener("resize",medir);
+  document.addEventListener("visibilitychange",()=>{ activo=!document.hidden; if(activo){ ult=0; requestAnimationFrame(paso) } });
+  requestAnimationFrame(paso);
+})();
+
 srvHechos(); // lo que ya jugaste hoy en otro dispositivo (según el ranking) se marca como jugado
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") srvHechos() });
 addEventListener("focus",()=>srvHechos());
