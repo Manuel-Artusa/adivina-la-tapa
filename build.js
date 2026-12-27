@@ -1,10 +1,10 @@
-// Se corre en Render al publicar. Arma la carpeta "public/" con la página lista:
+// Se corre en Cloudflare Pages (antes Render) al publicar. Arma la carpeta "public/" con la página lista:
 // completa las claves de Supabase, la dirección del sitio y el contador de visitas
-// desde las variables de Render (Environment), así nada de eso queda en GitHub.
+// desde las variables del hosting (Cloudflare Pages: Settings → Variables and Secrets), así nada de eso queda en GitHub.
 // Además genera una página por juego (con su título, descripción y texto para Google),
 // sitemap.xml y robots.txt.
 //
-// Variables de Render:
+// Variables:
 //   SUPA_URL     URL del proyecto de Supabase
 //   SUPA_KEY     clave pública (anon / publishable). Nunca la secret / service_role
 //   SITE_URL     dirección del sitio, ej. https://juegosrock.com.ar (para Google y para compartir)
@@ -19,7 +19,7 @@ const path = require("path");
 
 const url = (process.env.SUPA_URL || "").trim();
 const key = (process.env.SUPA_KEY || "").trim();
-const sitio = (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "");
+const sitio = (process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || "https://juegosrock.com.ar").trim().replace(/\/+$/, "");
 const googleId = (process.env.GOOGLE_ID || "").trim().replace(/[^a-z0-9.\-]/gi, "");
 const goat = (process.env.GOATCOUNTER || "").trim().replace(/[^a-z0-9-]/gi, "");
 
@@ -155,6 +155,23 @@ const urls = Object.values(seo).filter(p => !p.noindex).map(p =>
 fs.writeFileSync("public/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`);
 if (adsNum) fs.writeFileSync("public/ads.txt", `google.com, pub-${adsNum}, DIRECT, f08c47fec0942fa0\n`);
 fs.writeFileSync("public/robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${sitio}/sitemap.xml\n`);
+
+// Cloudflare Pages: encabezados de seguridad (la protección de contenido, CSP, va adentro de la página) y página de "no existe"
+// (sin 404.html, Cloudflare devolvería el inicio para cualquier dirección que no existe)
+fs.writeFileSync("public/_headers", `/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+/sw.js
+  Cache-Control: no-cache
+`);
+fs.writeFileSync("public/404.html", `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Página no encontrada | Juegos Rock</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1c232;color:#141210;font-family:Archivo,Arial,sans-serif;text-align:center;padding:24px}
+h1{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;font-size:2.4rem;margin:0 0 8px}a{display:inline-block;margin-top:18px;background:#d7262e;color:#fff;border:3px solid #141210;box-shadow:4px 4px 0 #141210;padding:12px 20px;font-weight:800;text-decoration:none}</style></head>
+<body><main><h1>Esta página no existe</h1><p>Capaz el link estaba mal escrito. Los juegos siguen en el inicio.</p><a href="/">Ir a Juegos Rock</a></main></body></html>
+`);
 
 for (const f of ["favicon.ico", "favicon-96.png", "favicon-192.png", "og.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable.png", "manifest.webmanifest", "sw.js", "discos.json", "datos.json", "piezas.json", "frases.json", "frases-piojos.json", "tema-dia.json", "coronita.png"]) {
   if (f === "discos.json" && fs.existsSync(f)) {
