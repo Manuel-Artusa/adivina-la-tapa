@@ -7,6 +7,10 @@ on:
       banda:
         description: "Nombre de la banda"
         required: true
+      discos:
+        description: "Opcional: ids de discos separados por coma, para ver en qué tienda tienen temas"
+        required: false
+        default: ""
 
 jobs:
   buscar:
@@ -16,6 +20,7 @@ jobs:
       - name: Buscar
         env:
           BANDA: ${{ inputs.banda }}
+          DISCOS: ${{ inputs.discos }}
         run: |
           python3 - <<'PY'
           import json, os, time, urllib.parse, urllib.request
@@ -31,4 +36,9 @@ jobs:
                   for r in q(f"lookup?id={a['artistId']}&entity=album&country={pais}&limit=200")["results"][1:]:
                       print(f"   {r['releaseDate'][:10]} | {r['collectionName']} | {r.get('trackCount')} temas | {r['collectionId']}")
               time.sleep(3)
+          for i in [x.strip() for x in os.environ.get("DISCOS", "").split(",") if x.strip()]:
+              for pais in ("ar", "us", "mx", "es"):
+                  rs = [r for r in q(f"lookup?id={i}&entity=song&limit=200&country={pais}")["results"] if r.get("wrapperType") == "track"]
+                  print(f"## disco {i} tienda {pais}: {len(rs)} temas, {sum(1 for r in rs if r.get('previewUrl'))} con audio")
+                  time.sleep(3)
           PY
