@@ -1,0 +1,34 @@
+name: Buscar discografía en iTunes
+
+# Muestra los discos que tiene iTunes de una banda (para sumarla al catálogo). Solo lee: no cambia nada del repo.
+on:
+  workflow_dispatch:
+    inputs:
+      banda:
+        description: "Nombre de la banda"
+        required: true
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Buscar
+        env:
+          BANDA: ${{ inputs.banda }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.parse, urllib.request
+          b = os.environ["BANDA"]
+          def q(p):
+              req = urllib.request.Request("https://itunes.apple.com/" + p, headers={"User-Agent": "JuegosRock/1.0"})
+              return json.loads(urllib.request.urlopen(req, timeout=30).read())
+          for pais in ("ar", "us", "mx", "es"):
+              arts = [a for a in q(f"search?term={urllib.parse.quote(b)}&entity=musicArtist&country={pais}&limit=10")["results"] if a["artistName"].lower() == b.lower()]
+              for a in arts:
+                  print(f"== {pais} artista {a['artistName']} ({a.get('primaryGenreName')}) id {a['artistId']}")
+                  time.sleep(3)
+                  for r in q(f"lookup?id={a['artistId']}&entity=album&country={pais}&limit=200")["results"][1:]:
+                      print(f"   {r['releaseDate'][:10]} | {r['collectionName']} | {r.get('trackCount')} temas | {r['collectionId']}")
+              time.sleep(3)
+          PY
