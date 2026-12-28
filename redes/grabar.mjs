@@ -362,7 +362,7 @@ const JUEGOS = {
     await A.ir("piojos", "libre");
     await pg.locator("#pio-ops button").first().waitFor({ timeout: 15000 });
     A.txt("Completá la letra de Los Piojos"); await A.cam("#pio-frase", 1.15, .45); await A.grabando(); await espera(2000);
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < (A.anuncio ? 1 : 2); k++) {
       if (k) { await A.tocar(pg.locator("#pio-sig")); await pg.locator("#pio-ops button:not([disabled])").first().waitFor({ timeout: 8000 }); A.txt("¿Y esta?"); await A.cam("#pio-frase", 1.15, .45); await espera(1800) }
       const w = await pg.evaluate(() => PIO.j.palabra), ops = pg.locator("#pio-ops button"); A.banda("Los Piojos"); await A.cuenta();
       await A.cam("#pio-ops", 1.15, .6); await espera(500);
@@ -443,7 +443,7 @@ const JUEGOS = {
 export const GRABABLES = Object.keys(JUEGOS).filter(j => j !== "anuncio"); // el de anuncios se graba aparte, a mano
 
 // ---------- Grabación ----------
-export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg", puerto = 8097, log = console.log, banda = "" }) {
+export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg", puerto = 8097, log = console.log, banda = "", anuncio = false }) {
   if (!JUEGOS[juego]) return null;
   elegirVoz(semilla);
   const cuadrosDir = path.join(salida, `reel-${juego}-cuadros`);
@@ -478,7 +478,7 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
     const sonar = (n, vol = 1) => { if (grabando) eventos.push({ n, vol, t: Date.now() / 1000 }) };
     const decir = (texto, demora = 0) => { const f = paraLeer(texto); if (grabando && f) frases.push({ f, t: Date.now() / 1000 + demora }) };
     const A = {
-      bandaFija: banda,
+      bandaFija: banda, anuncio,
       sonar,
       async ir(v, modo) {
         await pg.evaluate(v => irA(v), v); await espera(700);
@@ -514,7 +514,7 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
     await JUEGOS[juego](pg, A);
     await pg.evaluate(() => { document.getElementById("rec-dedo").style.opacity = 0; window.__txt("") });
     sonar("fin");
-    if (juego === "anuncio") { decir("Jugá gratis en juegos rock punto com punto ar", .3); await pg.evaluate(() => window.__fin(`<span class="chip">JUEGOS ROCK</span><h1>Jugá<br>gratis</h1><p>🎸 15 juegos de rock nacional<br>🔥 Desafío nuevo todos los días<br>🏆 Ranking y torneo semanal<br>📱 Sin descargar nada</p><span class="url">juegosrock.com.ar</span>`)) }
+    if (juego === "anuncio" || anuncio) { decir("Jugá gratis en juegos rock punto com punto ar", .3); await pg.evaluate(() => window.__fin(`<span class="chip">JUEGOS ROCK</span><h1>Jugá<br>gratis</h1><p>🎸 15 juegos de rock nacional<br>🔥 Desafío nuevo todos los días<br>🏆 Ranking y torneo semanal<br>📱 Sin descargar nada</p><span class="url">juegosrock.com.ar</span>`)) }
     else { decir("¿Cuántas sacaste? Comentalo, y seguinos para el desafío de mañana", .3); await pg.evaluate(() => window.__fin(`<span class="chip">JUEGOS ROCK</span><h1>¿Cuántas<br>sacaste?</h1><p>👇 Comentalo<br>🔔 Seguí a @juegosrock: desafío nuevo cada día<br>✔ Gratis en</p><span class="url">juegosrock.com.ar</span>`)) }
     await espera(4300);
     grabando = false; await cdp.send("Page.stopScreencast");
