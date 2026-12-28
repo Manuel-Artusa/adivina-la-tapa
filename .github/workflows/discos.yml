@@ -11,6 +11,10 @@ on:
         description: "Volver a probar los que no se encontraron y los que quedaron sin lista de temas"
         type: boolean
         default: false
+      banda:
+        description: "Opcional: solo los discos de esta banda que no tienen temas"
+        required: false
+        default: ""
   schedule:
     - cron: "0 7 1 * *"   # el día 1 de cada mes: busca lo que falte y refresca los temas del Ahorcado
   push:
@@ -33,6 +37,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Buscar discos en iTunes
+        env:
+          BANDA: ${{ inputs.banda }}
         run: python armar_discos.py ${{ inputs.todo && '--todo' || ((github.event_name == 'schedule' || inputs.reintentar) && '--max=250' || '--max=400') }} ${{ (github.event_name == 'schedule' || inputs.reintentar) && '--reintentar' || '' }}   # de a 400 por tanda; los no encontrados se reprueban solo en la corrida mensual
       - name: Guardar discos.json en el repo (apenas termina de buscar, así no se pierde si después se corta)
         run: |

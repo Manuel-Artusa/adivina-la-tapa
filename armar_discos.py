@@ -270,6 +270,46 @@ def mb_discografia(mbid):
     return out
 
 
+def mb_lista_temas(art, alb):
+    """Lista de temas del disco según MusicBrainz: [[título, número], ...] (vacía si no se encuentra)."""
+    esc_ = lambda t: str(t).replace('\\', ' ').replace('"', ' ')
+    q = urllib.parse.quote(f'releasegroup:"{esc_(alb)}" AND artist:"{esc_(art)}"')
+    for g in (mb_get(f"release-group?query={q}&fmt=json&limit=5") or {}).get("release-groups", []):
+        if not titulo_coincide(alb, g.get("title", "")):
+            continue
+        for rel in (mb_get(f"release?release-group={g['id']}&inc=recordings&fmt=json&limit=5") or {}).get("releases", []):
+            temas = [[t.get("title", ""), n] for m in rel.get("media", []) for n, t in enumerate(m.get("tracks", []), 1) if t.get("title")]
+            if temas:
+                return temas
+    return []
+
+
+def temas_sueltos(art, alb, artista_id):
+    """Respaldo para discos que iTunes muestra pero sin sus temas a la venta (solo los simples): se toma la lista de
+    temas de MusicBrainz y a cada tema se le busca el audio entre los temas sueltos de la banda (simples) en iTunes.
+    Nunca versiones en vivo ni de otro artista."""
+    lista = mb_lista_temas(art, alb)
+    if not lista or not artista_id:
+        return []
+    audio = {}
+    for pais in PAISES:
+        rs = itunes(f"lookup?id={artista_id}&entity=song&limit=200&country={pais}").get("results", [])
+        rs += itunes(f"search?term={urllib.parse.quote(art)}&entity=song&limit=200&country={pais}").get("results", [])
+        for x in rs:
+            if x.get("wrapperType") != "track" or x.get("artistId") != artista_id or not x.get("previewUrl"):
+                continue
+            if re.search(r"\b(en vivo|live|vivo|ac[uú]stic[oa]|demo|remix)\b", str(x.get("trackName", "")) + " " + str(x.get("collectionName", "")), re.I):
+                continue
+            audio.setdefault(norm(limpiar_tema(x["trackName"])), x["previewUrl"])
+    vistos, temas = set(), []
+    for t, n in lista:
+        t = limpiar_tema(t); k = norm(t)
+        if k and k in audio and k not in vistos:
+            vistos.add(k)
+            temas.append([t, n, 1, audio[k]])
+    return temas
+
+
 def mb_buscar_artista(art, nacional=False):
     """Si ninguno de sus discos apareció en MusicBrainz, busca la banda directamente por el nombre."""
     q = urllib.parse.quote(f'artist:"{art.replace(chr(34), " ")}"')
@@ -385,6 +425,10 @@ def main():
     sin_temas = {k for k, v in discos.items() if not v.get("temas")} if reintentar else set()
     pendientes = [d for d in catalogo if (f"{d[0]}|{d[1]}" not in discos and (reintentar or f"{d[0]}|{d[1]}" not in probados or manual.get(f"{d[0]}|{d[1]}"))) or f"{d[0]}|{d[1]}" in corregir or f"{d[0]}|{d[1]}" in sin_temas]
     pendientes.sort(key=lambda d: f"{d[0]}|{d[1]}" in probados)
+    # BANDA=nombre (tarea a mano): solo los discos de esa banda que todavía no tienen lista de temas
+    solo = os.environ.get("BANDA", "").strip()
+    if solo:
+        pendientes = [d for d in catalogo if d[0] == solo and not discos.get(f"{d[0]}|{d[1]}", {}).get("temas")]
     # De a tandas (--max N): con muchos discos nuevos, cada corrida busca una parte y la guarda; la tarea se vuelve a correr sola
     tope = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--max=")), 0)
     quedan = 0
@@ -395,7 +439,7 @@ def main():
     if quedan:
         open("quedan.txt", "w").write(str(quedan))
 
-    nuevos = {}
+    nuevos, artistas = {}, {}
     for n, (art, alb, *_ ) in enumerate(pendientes, 1):
         k = f"{art}|{alb}"
         x = buscar_manual(manual[k]) if manual.get(k) else None
@@ -408,6 +452,7 @@ def main():
                 "url": x["artworkUrl100"].replace("100x100bb", "600x600bb"),
                 "pais": x["_pais"], "temas": [],
             }
+            artistas[k] = x.get("artistId")
 
     # Temas de a 5 discos por consulta (de la misma tienda); si alguno vuelve vacío, se pide solo
     items = list(nuevos.items())
@@ -423,6 +468,12 @@ def main():
                     v["temas"] = temas_de([v["id"]], pais).get(v["id"], [])
             hechos += len(lote)
             print(f"Temas: {hechos}/{len(items)}", flush=True)
+    for k, v in items:
+        if not v["temas"]:
+            art, alb = k.split("|", 1)
+            v["temas"] = temas_sueltos(art, alb, artistas.get(k))
+            if v["temas"]:
+                print(f"Temas sueltos (simples) para {k}: {len(v['temas'])}", flush=True)
 
     # un disco corregido vale desde mañana: hasta entonces la página usa el anterior ("antes"), así no cambia el desafío del día
     hoy_ar = datetime.now(timezone(timedelta(hours=-3)))
