@@ -34,6 +34,7 @@ const ESCENOGRAFIA = () => {
   const st = document.createElement("style");
   st.textContent = `
   .tabs,footer{visibility:hidden!important} #seo-texto{display:none!important}
+  #b-nieve,#nieve{display:none!important}
   html,body{overflow:hidden!important;scroll-behavior:auto!important}
   .cam-on{transform-origin:0 0;transition:transform 1s cubic-bezier(.45,0,.2,1);will-change:transform}
   .cam-rapida{transition-duration:.55s}
@@ -282,8 +283,13 @@ const JUEGOS = {
   async anuncio(pg, A) {
     await A.ir("diario", "libre");
     await pg.locator("#opts button").first().waitFor({ timeout: 15000 });
+    // con una banda elegida (anuncio de Los Piojos, por ejemplo), la tapa es de esa banda
+    if (A.bandaFija) {
+      await pg.evaluate(async b => { G.cola = mezclar(DISCOS.filter(d => d[0] === b && d[1])); G.proximo = null; G.ronda = 0; await siguiente() }, A.bandaFija);
+      await pg.locator("#opts button").first().waitFor({ timeout: 15000 });
+    }
     await A.imagenes("#stage");
-    await A.cam("#stage", 1.45, .5, true); A.txt("¿Qué disco es?"); await A.grabando();
+    await A.cam("#stage", 1.45, .5, true); A.txt(A.bandaFija ? `¿Qué disco de ${A.bandaFija} es?` : "¿Qué disco es?"); await A.grabando();
     await espera(900); await A.cuenta();
     await A.cam("#opts", 1.12, .6); await espera(300);
     await A.tocar(pg.locator('#opts button:not([data-ok="1"])').first(), { rapido: true }); A.sticker("✘ NO", false); await espera(700);
@@ -437,7 +443,7 @@ const JUEGOS = {
 export const GRABABLES = Object.keys(JUEGOS).filter(j => j !== "anuncio"); // el de anuncios se graba aparte, a mano
 
 // ---------- Grabación ----------
-export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg", puerto = 8097, log = console.log }) {
+export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg", puerto = 8097, log = console.log, banda = "" }) {
   if (!JUEGOS[juego]) return null;
   elegirVoz(semilla);
   const cuadrosDir = path.join(salida, `reel-${juego}-cuadros`);
@@ -472,6 +478,7 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
     const sonar = (n, vol = 1) => { if (grabando) eventos.push({ n, vol, t: Date.now() / 1000 }) };
     const decir = (texto, demora = 0) => { const f = paraLeer(texto); if (grabando && f) frases.push({ f, t: Date.now() / 1000 + demora }) };
     const A = {
+      bandaFija: banda,
       sonar,
       async ir(v, modo) {
         await pg.evaluate(v => irA(v), v); await espera(700);
@@ -481,7 +488,7 @@ export async function grabarReel({ juego, semilla = "", salida, ffmpeg = "ffmpeg
       // la grabación arranca recién con la primera pregunta en pantalla (el primer segundo tiene que enganchar)
       async grabando() {
         await espera(1100); const gs = GANCHOS[juego] || ["Solo para fans del rock nacional"], h = [...String(semilla)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 3);
-        const g = gs[h % gs.length], chip = CHIPS[(h >> 4) % CHIPS.length];
+        const g = banda ? `Solo para fans de ${banda}` : gs[h % gs.length], chip = CHIPS[(h >> 4) % CHIPS.length];
         await pg.evaluate(([g, c]) => window.__gancho(g, c), [g, chip]); await espera(120);
         grabando = true; portada = Date.now() / 1000; sonar("golpe", .9); decir(g); await espera(1700);
         await pg.evaluate(() => window.__gancho("")); await espera(250);
