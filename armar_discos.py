@@ -541,6 +541,10 @@ def main():
             print(f"   {art}: {b}", flush=True)
         if b:
             bandas[art] = b
+    # Fecha de formación cargada a mano ("bandas_desde": {"Banda": "AAAA-MM-DD"}), cuando MusicBrainz solo tiene el año
+    for art, f in (manual.get("bandas_desde") or {}).items():
+        if art in bandas:
+            bandas[art]["desde"] = f
     # Logos (para el Bingo rockero): solo se buscan los que todavía no se buscaron
     for art, b in sorted(bandas.items()):
         previa = bandas_previas.get(art) or {}
