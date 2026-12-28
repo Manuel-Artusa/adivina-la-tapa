@@ -6885,7 +6885,7 @@ function irA(v,como){
     return;
   }
   if(v==="inicio"){ $("v-hub").hidden=false; window.scrollTo(0,0); hubMarcar(); chatHay().then(ok=>{ $("b-chat").hidden=!ok||TODO_ROCK; $("chat-novedad").hidden=!ok||TODO_ROCK||hoyAR()>="2026-12-09"; $("liga-novedad").hidden=true; if(ligasOn()&&!TODO_ROCK&&hoyAR()<"2026-12-30") ligasMias().then(()=>{ if(vista==="inicio") $("liga-novedad").hidden=false },()=>{}); if(ok&&abrirChat&&!TODO_ROCK) chatPanel(true) }); return }
-  if(v==="top"){ $("v-top").hidden=false; if(G) actualizar(); cargarTop(); torneoHub(); ligasEntrada(); return }
+  if(v==="top"){ $("v-top").hidden=false; cabHoy(); cargarTop(); torneoHub(); ligasEntrada(); return }
   if(v==="ligas"){ $("v-ligas").hidden=false; window.scrollTo(0,0); ligasPintar(); return }
   if(v==="yo"){ $("v-yo").hidden=false; window.scrollTo(0,0); yoPintar(); return }
   if(v==="marcar"){ $("v-marcar").hidden=false; window.scrollTo(0,0); marIniciar(); return }
@@ -7059,6 +7059,13 @@ async function chatModPintar(){
   el.querySelectorAll("[data-u]").forEach(b=>b.onclick=async()=>{ if(!confirm("¿Desbanear?")) return; try{ await chatRpc("chat_desbanear",{u:b.dataset.u}); chatModPintar() }catch(e){ alert("No se pudo.") } });
 }
 
+// Arriba: cuántos desafíos del día jugaste y la racha (en el inicio y en Top; antes Top mostraba el "10/10" de la tapa)
+function cabHoy(n=DIARIOS.filter(j=>puntos100(j)!=null).length){
+  if(TODO_ROCK){ cabecera("Todo el rock","∞","Modo","Libre"); return rachas() }
+  const r=rachas();
+  cabecera(esPasado()?`#${nDia()}`:"Hoy",`${n}/${DIARIOS.length}`,"Racha",r.actual);
+  return r;
+}
 function hubMarcar(){
   if(TODO_ROCK){ // Todo el rock: sin desafíos del día (nada se marca como jugado)
     document.querySelectorAll(".hub .check").forEach(c=>c.remove()); document.querySelectorAll(".hub .jugado,.hub .top1").forEach(b=>b.classList.remove("jugado","top1"));
@@ -7073,9 +7080,7 @@ function hubMarcar(){
     if(hecho) c.textContent=`${pasado?"Jugado":"Jugado hoy"} · ${p} pts`;
     if(!hecho&&c) c.remove();
   });
-  const r=rachas();
-  if(pasado) cabecera(`#${nDia()}`,`${n}/${DIARIOS.length}`,"Racha",r.actual);
-  else cabecera("Hoy",`${n}/${DIARIOS.length}`,"Racha",r.actual);
+  const r=cabHoy(n);
   pestanaRacha(r);
   $("b-resumen").disabled=!n;
   const completo=!pasado&&n===DIARIOS.length;
