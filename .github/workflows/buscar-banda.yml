@@ -35,6 +35,12 @@ jobs:
                   time.sleep(3)
                   for r in q(f"lookup?id={a['artistId']}&entity=album&country={pais}&limit=200")["results"][1:]:
                       print(f"   {r['releaseDate'][:10]} | {r['collectionName']} | {r.get('trackCount')} temas | {r['collectionId']}")
+                  if os.environ.get("DISCOS"):
+                      time.sleep(3)
+                      ts = [t for t in q(f"search?term={urllib.parse.quote(b)}&entity=song&country={pais}&limit=200")["results"] if t.get("artistId") == a["artistId"]]
+                      print(f"   -- búsqueda de temas: {len(ts)}")
+                      for t in ts:
+                          print(f"   -- {t.get('collectionId')} | {t.get('trackNumber')} | {t['trackName']} | audio {'sí' if t.get('previewUrl') else 'no'}")
               time.sleep(3)
           for i in [x.strip() for x in os.environ.get("DISCOS", "").split(",") if x.strip()]:
               for pais in ("ar", "us", "mx", "es"):
