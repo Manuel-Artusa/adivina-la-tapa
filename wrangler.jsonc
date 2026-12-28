@@ -1,0 +1,12 @@
+// Cloudflare (Workers con archivos estáticos): publica la carpeta public/ que arma build.js.
+// En Cloudflare: Build command = node build.js · Deploy command = npx wrangler deploy
+// Las claves (SUPA_URL, SUPA_KEY, GOOGLE_ID, GOATCOUNTER…) van en Settings → Build → Variables and secrets.
+{
+  "name": "adivina-la-tapa",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
