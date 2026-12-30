@@ -74,7 +74,12 @@ def temas(banda):
     except RuntimeError:
         aid = None
     # con el id de artista se aceptan solo sus temas; sin él (banda sin discos encontrados), por el nombre
-    de_ella = (lambda r: [x for x in de_la_banda(r, banda) if x.get("artistId") == aid]) if aid else (lambda r: de_la_banda(r, banda))
+    # (si iTunes la tiene con otro nombre, como "Ratones Paranoicos" sin el "Los", alcanza con el id de artista)
+    def de_ella(r):
+        if not aid:
+            return de_la_banda(r, banda)
+        ts = [x for x in de_la_banda(r, banda) if x.get("artistId") == aid]
+        return ts or [x for x in r.get("results", []) if x.get("wrapperType") == "track" and x.get("trackName") and x.get("artistId") == aid]
     base = f"search?term={urllib.parse.quote(banda)}&media=music&entity=song&country=ar&limit=60"
     r = itunes(base + "&attribute=artistTerm")
     if not de_ella(r):
@@ -95,6 +100,8 @@ def main():
     os.makedirs(CARPETA, exist_ok=True)
     manana = (datetime.now(timezone(timedelta(hours=-3))) + timedelta(days=1)).strftime("%Y-%m-%d")
     bandas = sorted({d[0] for d in leer_catalogo(True)})
+    if os.environ.get("BANDA", "").strip():   # tarea a mano: una sola banda
+        bandas = [b for b in bandas if b == os.environ["BANDA"].strip()]
     nuevos = cambiados = 0
     for i, b in enumerate(bandas, 1):
         try:
