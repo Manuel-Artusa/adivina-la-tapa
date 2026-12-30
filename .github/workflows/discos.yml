@@ -59,6 +59,8 @@ jobs:
         if: ${{ hashFiles('quedan.txt') == '' }}   # recién en la última tanda
         continue-on-error: true
         timeout-minutes: 40
+        env:
+          BANDA: ${{ inputs.banda }}
         run: python armar_temas.py
       - name: Guardar los temas en el repo
         run: |
